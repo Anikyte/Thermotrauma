@@ -1,0 +1,207 @@
+using System.Globalization;
+using System.Xml.Linq;
+using Barotrauma;
+using Barotrauma.Items.Components;
+using Barotrauma.Networking;
+
+namespace Thermotrauma.Fluids;
+
+/// <summary>
+/// Holds a mixture of fluids at a single temperature, up to a fixed liquid volume.
+/// </summary>
+public partial class FluidContainer : ItemComponent, IServerSerializable, IClientSerializable
+{
+    public enum DebugAction : byte { Add, Drain, Empty }
+
+    public readonly record struct DebugActionEventData(DebugAction Action, Identifier Fluid) : IEventData;
+
+    /// <summary>Fraction of capacity added or drained by the debug controls.</summary>
+    private const double DebugStep = 0.1;
+
+    private const string ContentsElementName = "Contents";
+    private const string FluidElementName = "Fluid";
+
+    public FluidMixture Contents { get; } = new();
+
+    [Serialize(100.0f, IsPropertySaveable.No, description: "Internal volume in liters.")]
+    public float Capacity { get; set; }
+
+    [Serialize(94.0f, IsPropertySaveable.Yes, description: "Temperature of the contents in kelvins.")]
+    public float Temperature
+    {
+        get => Contents.Temperature;
+        set => Contents.Temperature = value;
+    }
+
+    /// <summary>Liquid volume of the contents relative to capacity. Treats every fluid as condensed until pressure is modelled.</summary>
+    public float FillRatio => Capacity <= 0.0f ? 0.0f : (float)(Contents.TotalLiquidVolume / Capacity);
+
+    public double FreeVolume => Math.Max(0.0, Capacity - Contents.TotalLiquidVolume);
+
+    public FluidContainer(Item item, ContentXElement element) : base(item, element)
+    {
+        ReadFluids(element, Contents);
+#if CLIENT
+        CreateGUI();
+#endif
+    }
+
+    /// <param name="temperature">Temperature of the incoming fluid. Null means the container's own temperature.</param>
+    /// <returns>Moles actually added.</returns>
+    public double TryAdd(FluidType type, double moles, float? temperature = null)
+    {
+        if (GameMain.NetworkMember is { IsClient: true }) { return 0.0; }
+        double added = Math.Min(moles, FreeVolume * type.MolesPerLiter);
+        if (added <= 0.0) { return 0.0; }
+        Contents.Add(type, added, temperature ?? Contents.Temperature);
+        OnContentsChanged();
+        return added;
+    }
+
+    /// <summary>Passively fills from or supplies to pipes connected to any fluid port.</summary>
+    public override void ReceiveSignal(Signal signal, Connection connection)
+    {
+        if (!FluidNetwork.IsFluidPort(connection)) { return; }
+        if (FluidNetwork.Current is not { Remaining: > 0.0 } packet) { return; }
+
+        if (packet.IsRequest)
+        {
+            double supplied = Remove(packet.Type, packet.Remaining);
+            if (supplied > 0.0) { packet.Temperature = Contents.Temperature; }
+            packet.Remaining -= supplied;
+        }
+        else
+        {
+            packet.Remaining -= TryAdd(packet.Type, packet.Remaining, packet.Temperature);
+        }
+    }
+
+    /// <returns>Moles actually removed.</returns>
+    public double Remove(FluidType type, double moles)
+    {
+        if (GameMain.NetworkMember is { IsClient: true }) { return 0.0; }
+        double removed = Contents.Remove(type, moles);
+        if (removed > 0.0) { OnContentsChanged(); }
+        return removed;
+    }
+
+    public void Empty()
+    {
+        if (GameMain.NetworkMember is { IsClient: true }) { return; }
+        Contents.Clear();
+        OnContentsChanged();
+    }
+
+    public void ApplyDebugAction(DebugAction action, FluidType? type)
+    {
+        double step = Capacity * DebugStep;
+        switch (action)
+        {
+            case DebugAction.Add when type != null:
+                TryAdd(type, step * type.MolesPerLiter);
+                break;
+            case DebugAction.Drain when type != null:
+                Remove(type, step * type.MolesPerLiter);
+                break;
+            case DebugAction.Empty:
+                Empty();
+                break;
+        }
+    }
+
+    /// <summary>Changes are batched: fluid can move every frame, so sync and GUI refresh are throttled.</summary>
+    private const float SyncInterval = 0.25f;
+    private bool contentsDirty;
+    private float syncTimer;
+
+    private void OnContentsChanged()
+    {
+        contentsDirty = true;
+        IsActive = true;
+    }
+
+    public override void Update(float deltaTime, Camera cam)
+    {
+        syncTimer -= deltaTime;
+        if (!contentsDirty)
+        {
+            IsActive = false;
+            return;
+        }
+        if (syncTimer > 0.0f) { return; }
+
+        syncTimer = SyncInterval;
+        contentsDirty = false;
+#if SERVER
+        item.CreateServerEvent(this);
+#endif
+        RefreshGUI();
+    }
+
+    partial void RefreshGUI();
+
+    public override XElement Save(XElement parentElement)
+    {
+        XElement componentElement = base.Save(parentElement);
+        XElement contentsElement = new XElement(ContentsElementName);
+        foreach (var (type, moles) in Contents.Moles)
+        {
+            contentsElement.Add(new XElement(FluidElementName,
+                new XAttribute("identifier", type.Identifier.Value),
+                new XAttribute("moles", moles.ToString("R", CultureInfo.InvariantCulture))));
+        }
+        componentElement.Add(contentsElement);
+        return componentElement;
+    }
+
+    public override void Load(ContentXElement componentElement, bool usePrefabValues, IdRemap idRemap, bool isItemSwap)
+    {
+        base.Load(componentElement, usePrefabValues, idRemap, isItemSwap);
+        var contentsElement = componentElement?.GetChildElement(ContentsElementName);
+        if (contentsElement == null) { return; }
+        float temperature = Contents.Temperature;
+        Contents.Clear();
+        Contents.Temperature = temperature;
+        ReadFluids(contentsElement, Contents);
+        RefreshGUI();
+    }
+
+    /// <summary>Reads &lt;Fluid identifier="..." moles="..."/&gt; children into the mixture.</summary>
+    private void ReadFluids(ContentXElement element, FluidMixture target)
+    {
+        foreach (var fluidElement in element.GetChildElements(FluidElementName))
+        {
+            Identifier identifier = fluidElement.GetAttributeIdentifier("identifier", Identifier.Empty);
+            if (!FluidTypes.TryGet(identifier, out FluidType type))
+            {
+                Plugin.DebugConsole.ThrowError($"FluidContainer in \"{item.Prefab.Identifier}\": unknown fluid type \"{identifier}\".");
+                continue;
+            }
+            target.Add(type, fluidElement.Element.GetAttributeDouble("moles", 0.0));
+        }
+    }
+
+    private void WriteState(IWriteMessage msg)
+    {
+        msg.WriteSingle(Contents.Temperature);
+        msg.WriteVariableUInt32((uint)Contents.Moles.Count);
+        foreach (var (type, moles) in Contents.Moles)
+        {
+            msg.WriteIdentifier(type.Identifier);
+            msg.WriteDouble(moles);
+        }
+    }
+
+    private void ReadState(IReadMessage msg)
+    {
+        Contents.Clear();
+        Contents.Temperature = msg.ReadSingle();
+        uint count = msg.ReadVariableUInt32();
+        for (int i = 0; i < count; i++)
+        {
+            Identifier identifier = msg.ReadIdentifier();
+            double moles = msg.ReadDouble();
+            if (FluidTypes.TryGet(identifier, out FluidType type)) { Contents.Set(type, moles); }
+        }
+    }
+}

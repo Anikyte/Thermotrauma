@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPackage name="%ModName%">
   <PluginInfo file="%ModDir%/PluginInfo.xml" />
+  <Text file="%ModDir%/Content/Texts/English.xml" />
+  <Item file="%ModDir%/Content/Items/Fluids/FluidTank.xml" />
+  <Item file="%ModDir%/Content/Items/Fluids/Pipe.xml" />
+  <Item file="%ModDir%/Content/Items/Pumps/Pumps.xml" />
 </ContentPackage>

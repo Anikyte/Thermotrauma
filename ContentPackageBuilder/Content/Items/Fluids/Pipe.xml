@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!-- A pipe is a vanilla wire tagged "pipe". It only connects to fluid ports (enforced by the plugin). -->
+  <Item name="Pipe" identifier="pipe" category="Equipment" Tags="smallitem,wire,pipe" maxstacksize="32" maxstacksizecharacterinventory="8" spritecolor="184,115,51,255" InventoryIconColor="184,115,51,255" canbepicked="true" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light">
+    <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,64,64,64" origin="0.5,0.5" />
+    <Sprite texture="Content/Items/Electricity/signalcomp.png" depth="0.8" sourcerect="169,224,84,32" origin="0.5,0.5" />
+    <Body radius="14" width="60" density="15" />
+    <Holdable slots="Any,RightHand,LeftHand" handle1="0,0" msg="ItemMsgPickUpSelect" />
+    <Wire width="1.0" />
+  </Item>
+</Items>

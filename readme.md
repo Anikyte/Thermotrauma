@@ -7,9 +7,13 @@ A reasonably skilled and serious crew can easily blitz through 90% of the campai
 **Current Goals: (in order of priority)**
 * Fluid dynamics and thermodynamics (underway)
 * * Fluid containers
-* * * Fluid types
-* * Plumbing
+* * * Definable fluid types
+* * Plumbing system
+* * * Pipes based on the wiring system
+* * Fluids in hulls
 * * Phase transitions
+* * * Temperature
+* * * Pressure
 * Item dynamics
 * * New manufacturing pipelines
 * * Pneumatic tubes

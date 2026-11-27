@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="English" nowhitespace="false" translatedname="English">
+  <connection.fluid>fluid</connection.fluid>
+  <connection.fluidin>fluid_in</connection.fluidin>
+  <connection.fluidout>fluid_out</connection.fluidout>
+</infotexts>

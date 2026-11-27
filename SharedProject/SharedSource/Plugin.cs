@@ -1,16 +1,22 @@
 ﻿using Barotrauma;
 using Barotrauma.Plugins;
 using Microsoft.Xna.Framework;
+using Thermotrauma.Fluids;
 
-namespace ExampleMod;
+namespace Thermotrauma;
 
 public partial class Plugin : IBarotraumaPlugin
 {
     public static readonly IDebugConsole DebugConsole = PluginServiceProvider.GetService<IDebugConsole>();
+    public static readonly IItemComponentRegistrar ItemComponentRegistrar = PluginServiceProvider.GetService<IItemComponentRegistrar>();
+    public static readonly IHarmonyProvider HarmonyProvider = PluginServiceProvider.GetService<IHarmonyProvider>();
 
     public void Init()
     {
         DebugConsole.NewMessage("Plugin loaded", Color.Lime);
+
+        ItemComponentRegistrar.RegisterItemComponent<FluidContainer>();
+        HarmonyProvider.PatchAll();
 
         InitProjectSpecific();
     }
