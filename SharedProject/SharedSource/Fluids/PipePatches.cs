@@ -49,18 +49,15 @@ public static class ConnectionTryAddLinkPatch
 }
 
 /// <summary>
-/// Pumps with fluid ports move hull fluid through pipes. Draining pushes out of fluid_out and stalls by whatever
-/// the network rejects. Filling requests from fluid_in, or takes from the sea if fluid_in has no pipe.
-/// Pumps without fluid ports behave as in vanilla.
+/// Pumps with fluid ports move hull liquid through pipes. Draining pushes the hull's liquid mix out of fluid_out
+/// and stalls by whatever the network rejects. Filling requests from fluid_in, or takes from the sea if fluid_in
+/// has no pipe. Pumps without fluid ports behave as in vanilla.
 /// </summary>
 [HarmonyPatch(typeof(Pump), nameof(Pump.Update))]
 public static class PumpUpdatePatch
 {
     public const string InPort = "fluid_in";
     public const string OutPort = "fluid_out";
-
-    /// <summary>What hull water counts as.</summary>
-    public static FluidType HullFluid => FluidTypes.Methane;
 
     public static void Prefix(Pump __instance, out float __state)
     {
@@ -78,23 +75,26 @@ public static class PumpUpdatePatch
 
         float delta = hull.WaterVolume - __state;
         if (delta == 0.0f) { return; }
-
-        FluidType fluid = HullFluid;
-        double moles = Math.Abs(delta) * FluidNetwork.LitersPerHullUnit * fluid.MolesPerLiter;
+        double liters = Math.Abs(delta) * FluidNetwork.LitersPerHullUnit;
+        HullFluids fluids = HullFluids.Get(hull);
 
         if (delta < 0.0f)
         {
             Connection? outPort = FluidNetwork.FindPort(item, OutPort);
             if (outPort == null) { return; }
-            double accepted = FluidNetwork.Push(outPort, fluid, moles, FluidNetwork.AmbientTemperature);
-            hull.WaterVolume += (float)((moles - accepted) / fluid.MolesPerLiter / FluidNetwork.LitersPerHullUnit);
+            FluidMixture offer = fluids.TakeLiquid(liters);
+            double accepted = FluidNetwork.Push(outPort, offer);
+            fluids.AddToPool(fluids.Liquids, offer);
+            hull.WaterVolume += (float)((liters - accepted) / FluidNetwork.LitersPerHullUnit);
         }
         else
         {
             Connection? inPort = FluidNetwork.FindPort(item, InPort);
             if (!FluidNetwork.IsConnected(inPort)) { return; }
-            double supplied = FluidNetwork.Request(inPort!, fluid, moles, out _);
-            hull.WaterVolume -= (float)((moles - supplied) / fluid.MolesPerLiter / FluidNetwork.LitersPerHullUnit);
+            FluidMixture received = FluidNetwork.Request(inPort!, liters);
+            double got = received.TotalLiquidVolume;
+            fluids.AddToPool(fluids.Liquids, received);
+            hull.WaterVolume -= (float)((liters - got) / FluidNetwork.LitersPerHullUnit);
         }
     }
 }

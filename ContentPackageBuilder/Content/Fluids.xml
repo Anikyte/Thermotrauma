@@ -29,6 +29,19 @@
     molarMass="32"
     color="#00001950"
   />
+  <Fluid
+    identifier="nitrogen"
+    name="Nitrogen"
+    density="0.807"
+    meltingPoint="63.15"
+    boilingPoint="77.36"
+    criticalTemperature="126.2"
+    criticalPressure="3396000"
+    latentHeat="5560"
+    specificHeat="1.04"
+    molarMass="28"
+    color="#C8D2FF30"
+  />
   <Fluid 
     identifier="water" 
     name="Water"

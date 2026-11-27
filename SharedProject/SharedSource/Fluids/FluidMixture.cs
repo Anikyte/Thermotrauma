@@ -69,6 +69,51 @@ public class FluidMixture
 
     public void Clear() => moles.Clear();
 
+    /// <summary>Removes the given fraction of every fluid and returns it as a new mixture at this temperature.</summary>
+    public FluidMixture ExtractFraction(double fraction)
+    {
+        var result = new FluidMixture { Temperature = Temperature };
+        fraction = Math.Clamp(fraction, 0.0, 1.0);
+        if (fraction <= 0.0) { return result; }
+        foreach (var type in moles.Keys.ToList())
+        {
+            double amount = moles[type] * fraction;
+            result.Add(type, amount);
+            Set(type, moles[type] - amount);
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Removes up to <paramref name="liters"/> of liquid volume, proportionally across all fluids
+    /// (or only <paramref name="filter"/> if given), and returns it as a new mixture at this temperature.
+    /// </summary>
+    public FluidMixture ExtractVolume(double liters, FluidType? filter = null)
+    {
+        if (filter != null)
+        {
+            var result = new FluidMixture { Temperature = Temperature };
+            result.Add(filter, Remove(filter, liters * filter.MolesPerLiter));
+            return result;
+        }
+        double total = TotalLiquidVolume;
+        return total <= 0.0 ? new FluidMixture { Temperature = Temperature } : ExtractFraction(liters / total);
+    }
+
+    /// <summary>Moves everything from <paramref name="other"/> into this mixture, mixing temperatures by heat capacity.</summary>
+    public void Merge(FluidMixture other)
+    {
+        if (other.IsEmpty) { return; }
+        double existing = HeatCapacity;
+        double incoming = other.HeatCapacity;
+        if (existing + incoming > 0.0)
+        {
+            Temperature = (float)((existing * Temperature + incoming * other.Temperature) / (existing + incoming));
+        }
+        foreach (var (type, amount) in other.moles) { Add(type, amount); }
+        other.Clear();
+    }
+
     /// <summary>Colors of the contents, blended by liquid volume.</summary>
     public Color Color
     {

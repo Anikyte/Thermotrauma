@@ -10,6 +10,8 @@ public partial class Plugin : IBarotraumaPlugin
     public static readonly IDebugConsole DebugConsole = PluginServiceProvider.GetService<IDebugConsole>();
     public static readonly IItemComponentRegistrar ItemComponentRegistrar = PluginServiceProvider.GetService<IItemComponentRegistrar>();
     public static readonly IHarmonyProvider HarmonyProvider = PluginServiceProvider.GetService<IHarmonyProvider>();
+    public static readonly IGameNetwork GameNetwork = PluginServiceProvider.GetService<IGameNetwork>();
+    public static readonly ISimpleHookService HookService = PluginServiceProvider.GetService<ISimpleHookService>();
 
     public void Init()
     {
@@ -17,6 +19,7 @@ public partial class Plugin : IBarotraumaPlugin
 
         ItemComponentRegistrar.RegisterItemComponent<FluidContainer>();
         HarmonyProvider.PatchAll();
+        GameNetwork.RegisterNetworkHeaders<ThermoNetHeader>();
 
         InitProjectSpecific();
     }

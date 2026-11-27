@@ -9,16 +9,17 @@ namespace Thermotrauma.Fluids;
 /// </summary>
 public sealed class FluidPacket
 {
-    public required FluidType Type { get; init; }
-
     /// <summary>True if the sender is asking for fluid rather than offering it.</summary>
     public required bool IsRequest { get; init; }
 
-    /// <summary>Moles still offered (push) or still wanted (request).</summary>
-    public double Remaining { get; set; }
+    /// <summary>Push: the fluid still on offer. Request: the fluid received so far.</summary>
+    public FluidMixture Fluid { get; init; } = new();
 
-    /// <summary>Temperature of the fluid. Set by the sender on push, by the supplier on request.</summary>
-    public float Temperature { get; set; }
+    /// <summary>Request only: liquid volume still wanted, in liters.</summary>
+    public double RequestedLiters { get; set; }
+
+    /// <summary>Request only: the fluid type wanted, or null for any.</summary>
+    public FluidType? Filter { get; init; }
 }
 
 public static class FluidNetwork
@@ -28,10 +29,13 @@ public static class FluidNetwork
 
     public static readonly Identifier PipeTag = "pipe".ToIdentifier();
 
-    /// <summary>Temperature of the sea and of hull fluid until hulls track their own.</summary>
+    /// <summary>Temperature of the sea.</summary>
     public const float AmbientTemperature = 94.0f;
 
-    /// <summary>Liters per unit of hull water volume (px², assuming 100 px = 1 m and 1 m depth).</summary>
+    /// <summary>What the sea (and anything flooding in from outside) is made of.</summary>
+    public static FluidType SeaFluid => FluidTypes.Methane;
+
+    /// <summary>Liters per unit of hull volume (px², assuming 100 px = 1 m and 1 m depth).</summary>
     public const float LitersPerHullUnit = 0.1f;
 
     /// <summary>The packet being delivered right now, if any. Fluid components read it in ReceiveSignal.</summary>
@@ -47,24 +51,23 @@ public static class FluidNetwork
     public static Connection? FindPort(Item item, string name)
         => item.Connections?.FirstOrDefault(c => c.Name == name);
 
-    /// <returns>Moles accepted by the network.</returns>
-    public static double Push(Connection port, FluidType type, double moles, float temperature)
+    /// <summary>Offers <paramref name="offer"/> to the network. Whatever isn't accepted is left in it.</summary>
+    /// <returns>Liters accepted.</returns>
+    public static double Push(Connection port, FluidMixture offer)
     {
-        if (moles <= 0.0 || !IsConnected(port)) { return 0.0; }
-        var packet = new FluidPacket { Type = type, IsRequest = false, Remaining = moles, Temperature = temperature };
-        Deliver(port, packet);
-        return moles - packet.Remaining;
+        double before = offer.TotalLiquidVolume;
+        if (before <= 0.0 || !IsConnected(port)) { return 0.0; }
+        Deliver(port, new FluidPacket { IsRequest = false, Fluid = offer });
+        return before - offer.TotalLiquidVolume;
     }
 
-    /// <returns>Moles supplied by the network. <paramref name="temperature"/> is the supplied fluid's temperature.</returns>
-    public static double Request(Connection port, FluidType type, double moles, out float temperature)
+    /// <summary>Asks the network for up to <paramref name="liters"/> of fluid.</summary>
+    /// <returns>The fluid supplied (possibly empty).</returns>
+    public static FluidMixture Request(Connection port, double liters, FluidType? filter = null)
     {
-        temperature = AmbientTemperature;
-        if (moles <= 0.0 || !IsConnected(port)) { return 0.0; }
-        var packet = new FluidPacket { Type = type, IsRequest = true, Remaining = moles, Temperature = AmbientTemperature };
-        Deliver(port, packet);
-        temperature = packet.Temperature;
-        return moles - packet.Remaining;
+        var packet = new FluidPacket { IsRequest = true, RequestedLiters = liters, Filter = filter };
+        if (liters > 0.0 && IsConnected(port)) { Deliver(port, packet); }
+        return packet.Fluid;
     }
 
     private static void Deliver(Connection port, FluidPacket packet)
@@ -74,7 +77,7 @@ public static class FluidNetwork
         try
         {
             Signal signal = default;
-            signal.value = packet.Type.Identifier.Value;
+            signal.value = "fluid";
             signal.source = port.Item;
             signal.strength = 1.0f;
             port.Item.SendSignal(signal, port);

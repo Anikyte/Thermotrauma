@@ -45,6 +45,13 @@ public static class FluidTypes
         LatentHeat: 6816f, SpecificHeat: 0.918f, MolarMass: 32f,
         Color: new Color(0x00, 0x00, 0x19, 0x50)));
 
+    public static readonly FluidType Nitrogen = Register(new FluidType(
+        "nitrogen".ToIdentifier(), "Nitrogen",
+        Density: 0.807f, MeltingPoint: 63.15f, BoilingPoint: 77.36f,
+        CriticalTemperature: 126.2f, CriticalPressure: 3396000f,
+        LatentHeat: 5560f, SpecificHeat: 1.04f, MolarMass: 28f,
+        Color: new Color(0xC8, 0xD2, 0xFF, 0x30)));
+
     public static readonly FluidType Water = Register(new FluidType(
         "water".ToIdentifier(), "Water",
         Density: 1.000f, MeltingPoint: 273.15f, BoilingPoint: 373.15f,

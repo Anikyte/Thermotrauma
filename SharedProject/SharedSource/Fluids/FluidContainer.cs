@@ -61,19 +61,24 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
     /// <summary>Passively fills from or supplies to pipes connected to any fluid port.</summary>
     public override void ReceiveSignal(Signal signal, Connection connection)
     {
-        if (!FluidNetwork.IsFluidPort(connection)) { return; }
-        if (FluidNetwork.Current is not { Remaining: > 0.0 } packet) { return; }
+        if (GameMain.NetworkMember is { IsClient: true }) { return; }
+        if (!FluidNetwork.IsFluidPort(connection) || FluidNetwork.Current is not { } packet) { return; }
 
         if (packet.IsRequest)
         {
-            double supplied = Remove(packet.Type, packet.Remaining);
-            if (supplied > 0.0) { packet.Temperature = Contents.Temperature; }
-            packet.Remaining -= supplied;
+            if (packet.RequestedLiters <= 0.0) { return; }
+            FluidMixture supplied = Contents.ExtractVolume(packet.RequestedLiters, packet.Filter);
+            if (supplied.IsEmpty) { return; }
+            packet.RequestedLiters -= supplied.TotalLiquidVolume;
+            packet.Fluid.Merge(supplied);
         }
         else
         {
-            packet.Remaining -= TryAdd(packet.Type, packet.Remaining, packet.Temperature);
+            double liters = Math.Min(FreeVolume, packet.Fluid.TotalLiquidVolume);
+            if (liters <= 0.0) { return; }
+            Contents.Merge(packet.Fluid.ExtractVolume(liters));
         }
+        OnContentsChanged();
     }
 
     /// <returns>Moles actually removed.</returns>
