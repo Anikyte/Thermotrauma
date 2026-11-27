@@ -35,7 +35,7 @@ public partial class FluidAnalyzer
         refreshTimer = RefreshInterval;
 
         lines.ClearChildren();
-        foreach (var (text, color) in HullFluidsReadout.Describe(item.CurrentHull))
+        foreach (var (text, color) in HullFluidsReadout.Describe(item.CurrentHull, item.WorldPosition.Y))
         {
             new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.0f), lines.Content.RectTransform) { MinSize = new Point(0, GUI.IntScale(20)) },
                 text, textColor: color, font: GUIStyle.SmallFont)

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Items>
-  <!-- Vanilla pumps with fluid_in / fluid_out ports added. Plumbing behaviour is in the plugin (PumpUpdatePatch). -->
+  <!-- Vanilla pumps rebuilt as pipe pumps: fluid_in to fluid_out at a set head pressure. Behaviour is in the plugin (FluidPump). -->
   <Override>
     <Item name="" identifier="pump" tags="pump" linkable="true" category="Machine" scale="0.5" damagedbyexplosions="true" explosiondamagemultiplier="0.2" allowrotatingineditor="true" GrabWhenSelected="true">
       <UpgradePreviewSprite scale="2.0" texture="Content/UI/WeaponUI.png" sourcerect="448,960,64,64" origin="0.5,0.45" />
@@ -11,26 +11,21 @@
       <BrokenSprite texture="Content/Items/Pump/Pumps.png" sourcerect="416,0,400,192" depth="0.8" maxcondition="80" fadein="true" />
       <BrokenSprite texture="Content/Items/Pump/Pumps.png" sourcerect="416,208,400,192" depth="0.8" maxcondition="0" />
       <DecorativeSprite texture="Content/Items/Pump/Pumps.png" depth="0.79" offset="-130,70" sourcerect="52,456,43,43" origin="0.5,0.5" rotationspeed="-360">
-        <AnimationConditional Voltage="gt 0.3" targetitemcomponent="Pump" />
-        <AnimationConditional CurrFlow="gt 0.0" targetitemcomponent="Pump" />
+        <AnimationConditional Voltage="gt 0.3" targetitemcomponent="FluidPump" />
+        <AnimationConditional CurrFlow="gt 0.0" targetitemcomponent="FluidPump" />
         <IsActiveConditional Condition="gt 0.0" />
       </DecorativeSprite>
       <DecorativeSprite texture="Content/Items/Pump/Pumps.png" depth="0.78" offset="-130,70" sourcerect="109,456,43,43"/>
       <LightComponent range="40.0" lightcolor="199,96,64,88" powerconsumption="5" IsOn="true" castshadows="false" allowingameediting="false" />
-      <Pump canbeselected="true" maxflow="600" PowerConsumption="300.0" MinVoltage="0.3" IsOn="true" msg="ItemMsgInteractSelect">
-        <GuiFrame relativesize="0.25,0.2" minsize="420,220" anchor="Center" style="ItemUI" />
-        <sound file="Content/Items/Pump/Pump.ogg" type="OnActive" range="800.0" volumeproperty="CurrFlow" volume="0.01" loop="true" />
-        <sound file="Content/Items/Pump/PumpBroken.ogg" type="Always" range="800.0" volumeproperty="CurrentBrokenVolume" volume="0.008" loop="true" />
-        <PumpInEmitter particle="watersplash" particlespersecond="80" position="0,-26" anglemin="180" anglemax="180" velocitymin="400" velocitymax="500" />
-        <PumpInEmitter particle="bubbles" particlespersecond="10" position="0,-26" anglemin="180" anglemax="180" velocitymin="100" velocitymax="200" />
-        <PumpOutEmitter particle="bubbles" particlespersecond="5" position="157,-150" anglemin="0" anglemax="360" velocitymin="0" velocitymax="0" />
-        <PumpOutEmitter particle="bubbles" particlespersecond="5" position="260,-150" anglemin="0" anglemax="360" velocitymin="0" velocitymax="0" />      
+      <FluidPump canbeselected="true" maxflow="500" maxheadpressure="6000" headpressure="500" PowerConsumption="300" MinVoltage="0.3" msg="ItemMsgInteractSelect">
+        <GuiFrame relativesize="0.25,0.25" minsize="420,280" anchor="Center" style="ItemUI" />
+        <sound file="Content/Items/Pump/Pump.ogg" type="OnActive" range="800" volumeproperty="CurrFlow" volume="0.01" loop="true" />
         <StatusEffect type="OnActive" target="This">
           <Conditional targetitemcomponent="Repairable" StressDeteriorationMultiplier="gt 5.0" />
           <ParticleEmitter particle="damagebubbles" particlespersecond="2" scalemin="0.5" scalemax="1.5" anglemax="360" velocitymin="-10" velocitymax="10" mincondition="0.0" maxcondition="50.0" />
           <ParticleEmitter particle="heavysmoke" particlespersecond="2" scalemin="1.0" scalemax="1.5" distancemax="20" mincondition="0.0" maxcondition="15.0" />
         </StatusEffect>
-      </Pump>
+      </FluidPump>
       <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
         <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
         <RequiredSkill identifier="electrical" level="55" />
@@ -44,10 +39,8 @@
         </StatusEffect>
         <RequiredItem items="screwdriver" type="Equipped" />
         <input name="power_in" displayname="connection.powerin" />
-        <input name="toggle" displayname="connection.togglestate" />
-        <input name="set_active" displayname="connection.setstate" />
         <input name="set_speed" displayname="connection.setpumpingspeed" />
-        <input name="set_targetlevel" displayname="connection.settargetwaterlevel" />
+        <input name="set_head" displayname="connection.sethead" />
         <output name="condition_out" displayname="connection.conditionout" />
         <input name="fluid_in" displayname="connection.fluidin" />
         <output name="fluid_out" displayname="connection.fluidout" />
@@ -76,19 +69,15 @@
       <DamagedInfectedSprite texture="Content/Items/Pump/Pumps.png" sourcerect="815,143,208,143" origin="0.5,0.5"/>
       <BrokenSprite texture="Content/Items/Pump/Pumps.png" sourcerect="134,264,133,89" depth="0.8" maxcondition="80" fadein="true" />
       <BrokenSprite texture="Content/Items/Pump/Pumps.png" sourcerect="267,264,133,89" depth="0.8" maxcondition="0" />
-      <Pump canbeselected="true" maxflow="100" PowerConsumption="60.0" MinVoltage="0.3" IsOn="true" msg="ItemMsgInteractSelect">
-        <GuiFrame relativesize="0.25,0.2" minsize="420,220" anchor="Center" style="ItemUI" />
-        <sound file="Content/Items/Pump/Pump.ogg" type="OnActive" range="500.0" volumeproperty="CurrFlow" volume="0.005" loop="true" />
-        <sound file="Content/Items/Pump/PumpBroken.ogg" type="Always" range="500.0" volumeproperty="CurrentBrokenVolume" volume="0.004" loop="true" />
-        <PumpInEmitter particle="bubbles" particlespersecond="5" position="7,-51" anglemin="180" anglemax="180" velocitymin="100" velocitymax="200" scalemin="0.5" scalemax="0.6" />
-        <PumpInEmitter particle="watersplash" particlespersecond="50" position="7,-51" anglemin="180" anglemax="180" velocitymin="200" velocitymax="400" scalemin="0.5" scalemax="0.6" />
-        <PumpOutEmitter particle="bubbles" particlespersecond="5" position="7,-51" anglemin="0" anglemax="360" velocitymin="0" velocitymax="0" scalemin="0.5" scalemax="0.6" />
+      <FluidPump canbeselected="true" maxflow="100" maxheadpressure="3000" headpressure="500" PowerConsumption="60" MinVoltage="0.3" msg="ItemMsgInteractSelect">
+        <GuiFrame relativesize="0.25,0.25" minsize="420,280" anchor="Center" style="ItemUI" />
+        <sound file="Content/Items/Pump/Pump.ogg" type="OnActive" range="500" volumeproperty="CurrFlow" volume="0.005" loop="true" />
         <StatusEffect type="OnActive" target="This">
           <Conditional targetitemcomponent="Repairable" StressDeteriorationMultiplier="gt 5.0" />
           <ParticleEmitter particle="damagebubbles" particlespersecond="2" scalemin="0.5" scalemax="1.5" anglemax="360" velocitymin="-10" velocitymax="10" mincondition="0.0" maxcondition="50.0" />
           <ParticleEmitter particle="heavysmoke" particlespersecond="2" scalemin="1.0" scalemax="1.5" distancemax="20" mincondition="0.0" maxcondition="15.0" />
         </StatusEffect>
-      </Pump>
+      </FluidPump>
       <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
         <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
         <RequiredSkill identifier="electrical" level="55" />
@@ -102,10 +91,8 @@
         </StatusEffect>
         <RequiredItem items="screwdriver" type="Equipped" />
         <input name="power_in" displayname="connection.powerin" />
-        <input name="toggle" displayname="connection.togglestate" />
-        <input name="set_active" displayname="connection.setstate" />
         <input name="set_speed" displayname="connection.setpumpingspeed" />
-        <input name="set_targetlevel" displayname="connection.settargetwaterlevel" />
+        <input name="set_head" displayname="connection.sethead" />
         <output name="condition_out" displayname="connection.conditionout" />
         <input name="fluid_in" displayname="connection.fluidin" />
         <output name="fluid_out" displayname="connection.fluidout" />

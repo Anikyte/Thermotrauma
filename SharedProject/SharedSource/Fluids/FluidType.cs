@@ -57,7 +57,7 @@ public static class FluidTypes
         Density: 1.000f, MeltingPoint: 273.15f, BoilingPoint: 373.15f,
         CriticalTemperature: 647f, CriticalPressure: 22060000f,
         LatentHeat: 40802f, SpecificHeat: 4.186f, MolarMass: 18f,
-        Color: new Color(0x00, 0x00, 0xFF, 0x50)));
+        Color: new Color(0x00, 0xFF, 0xFF, 0x50)));
 
     public static readonly FluidType Methane = Register(new FluidType(
         "methane".ToIdentifier(), "Methane",

@@ -9,7 +9,7 @@ namespace Thermotrauma.Fluids;
 /// <summary>
 /// Holds a mixture of fluids at a single temperature, up to a fixed liquid volume.
 /// </summary>
-public partial class FluidContainer : ItemComponent, IServerSerializable, IClientSerializable
+public partial class FluidContainer : ItemComponent, IServerSerializable, IClientSerializable, IFluidDevice
 {
     public enum DebugAction : byte { Add, Drain, Empty }
 
@@ -33,7 +33,10 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
         set => Contents.Temperature = value;
     }
 
-    /// <summary>Liquid volume of the contents relative to capacity. Treats every fluid as condensed until pressure is modelled.</summary>
+    [Serialize(10.0f, IsPropertySaveable.No, description: "How easily fluid flows through each fluid port, in L/s per kPa of pressure difference.")]
+    public float FlowConductance { get; set; }
+
+    /// <summary>Liquid volume of the contents relative to capacity. Treats every fluid as condensed until phase changes are modelled.</summary>
     public float FillRatio => Capacity <= 0.0f ? 0.0f : (float)(Contents.TotalLiquidVolume / Capacity);
 
     public double FreeVolume => Math.Max(0.0, Capacity - Contents.TotalLiquidVolume);
@@ -41,6 +44,7 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
     public FluidContainer(Item item, ContentXElement element) : base(item, element)
     {
         ReadFluids(element, Contents);
+        FluidNetwork.Register(this);
 #if CLIENT
         CreateGUI();
 #endif
@@ -58,28 +62,8 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
         return added;
     }
 
-    /// <summary>Passively fills from or supplies to pipes connected to any fluid port.</summary>
-    public override void ReceiveSignal(Signal signal, Connection connection)
-    {
-        if (GameMain.NetworkMember is { IsClient: true }) { return; }
-        if (!FluidNetwork.IsFluidPort(connection) || FluidNetwork.Current is not { } packet) { return; }
-
-        if (packet.IsRequest)
-        {
-            if (packet.RequestedLiters <= 0.0) { return; }
-            FluidMixture supplied = Contents.ExtractVolume(packet.RequestedLiters, packet.Filter);
-            if (supplied.IsEmpty) { return; }
-            packet.RequestedLiters -= supplied.TotalLiquidVolume;
-            packet.Fluid.Merge(supplied);
-        }
-        else
-        {
-            double liters = Math.Min(FreeVolume, packet.Fluid.TotalLiquidVolume);
-            if (liters <= 0.0) { return; }
-            Contents.Merge(packet.Fluid.ExtractVolume(liters));
-        }
-        OnContentsChanged();
-    }
+    /// <summary>Answers probe signals on fluid ports so pipe networks can find this container.</summary>
+    public override void ReceiveSignal(Signal signal, Connection connection) => FluidNetwork.OnSignal(this, connection);
 
     /// <returns>Moles actually removed.</returns>
     public double Remove(FluidType type, double moles)
@@ -144,6 +128,12 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
     }
 
     partial void RefreshGUI();
+
+    protected override void RemoveComponentSpecific()
+    {
+        base.RemoveComponentSpecific();
+        FluidNetwork.Unregister(this);
+    }
 
     public override XElement Save(XElement parentElement)
     {

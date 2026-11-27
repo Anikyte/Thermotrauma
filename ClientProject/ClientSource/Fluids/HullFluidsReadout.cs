@@ -6,12 +6,16 @@ namespace Thermotrauma.Fluids;
 /// <summary>Human-readable summary of a hull's fluids, shared by the analyzer item and the console command.</summary>
 public static class HullFluidsReadout
 {
-    public static List<(string Text, Color Color)> Describe(Hull? hull)
+    public static List<(string Text, Color Color)> Describe(Hull? hull, float worldY)
     {
         var result = new List<(string, Color)>();
         if (hull == null)
         {
-            result.Add(("Outside: no readings.", Color.Orange));
+            result.Add(("Open sea", Color.White));
+            result.Add(($"Depth: {FluidEnvironment.DepthAt(worldY):0} m", Color.White));
+            result.Add(($"Pressure: {FluidEnvironment.SeaPressureAt(worldY) / 1000.0:0.#} kPa", Color.White));
+            result.Add(($"Temperature: {FluidNetwork.AmbientTemperature:0.#} K", Color.White));
+            result.Add(($"Liquid: {FluidNetwork.SeaFluid.Name}", Opaque(FluidNetwork.SeaFluid.Color)));
             return result;
         }
         if (!HullFluids.TryGet(hull, out HullFluids fluids))

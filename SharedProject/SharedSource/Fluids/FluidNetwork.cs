@@ -1,27 +1,42 @@
 using Barotrauma;
 using Barotrauma.Items.Components;
+using HarmonyLib;
 
 namespace Thermotrauma.Fluids;
 
 /// <summary>
-/// A batch of fluid travelling through pipes. Pipes are vanilla wires: a device sends a signal out of a fluid port
-/// while a packet is active, and fluid components on the other end of the pipes fill or drain it in ReceiveSignal.
+/// Something with fluid ports that can take part in a pipe network.
+/// Each port has a pressure and a conductance; fluid flows from high to low pressure.
 /// </summary>
-public sealed class FluidPacket
+public interface IFluidDevice
 {
-    /// <summary>True if the sender is asking for fluid rather than offering it.</summary>
-    public required bool IsRequest { get; init; }
+    Item Item { get; }
 
-    /// <summary>Push: the fluid still on offer. Request: the fluid received so far.</summary>
-    public FluidMixture Fluid { get; init; } = new();
+    /// <summary>Pressure (Pa) and conductance (L/s per Pa) of the port, or false if the port is closed right now.</summary>
+    bool TryGetPort(Connection port, out double pressure, out double conductance);
 
-    /// <summary>Request only: liquid volume still wanted, in liters.</summary>
-    public double RequestedLiters { get; set; }
+    /// <summary>Liters that can flow out of the port before its pressure falls to <paramref name="targetPressure"/>.</summary>
+    double MaxOutflow(Connection port, double targetPressure);
 
-    /// <summary>Request only: the fluid type wanted, or null for any.</summary>
-    public FluidType? Filter { get; init; }
+    /// <summary>Liters that can flow into the port before its pressure rises to <paramref name="targetPressure"/>.</summary>
+    double MaxInflow(Connection port, double targetPressure);
+
+    FluidMixture Extract(Connection port, double liters);
+
+    void Insert(Connection port, FluidMixture fluid);
+
+    /// <summary>
+    /// Called each frame after the network has settled, with the conductance-weighted pressure (Pa) of the other
+    /// open ports on the network and their total conductance (L/s per Pa).
+    /// </summary>
+    void OnNetworkPressure(Connection port, double pressure, double conductance) { }
 }
 
+/// <summary>
+/// Pipes are vanilla wires. Each frame, every network of connected fluid ports is found by sending probe signals
+/// through the pipes, then settled: pipes hold no fluid, so the network meets at one junction pressure and fluid
+/// flows from every port above it to every port below it.
+/// </summary>
 public static class FluidNetwork
 {
     /// <summary>Connections whose name starts with this are fluid ports.</summary>
@@ -38,8 +53,18 @@ public static class FluidNetwork
     /// <summary>Liters per unit of hull volume (px², assuming 100 px = 1 m and 1 m depth).</summary>
     public const float LitersPerHullUnit = 0.1f;
 
-    /// <summary>The packet being delivered right now, if any. Fluid components read it in ReceiveSignal.</summary>
-    public static FluidPacket? Current { get; private set; }
+    /// <summary>Conductances are configured in L/s per kPa.</summary>
+    public const double PerKilopascal = 0.001;
+
+    private const double MinTransfer = 1e-6;
+
+    /// <summary>Incremented once per network update, so devices can tell whether per-frame state is current.</summary>
+    public static int Frame { get; private set; }
+
+    private static readonly HashSet<IFluidDevice> devices = new();
+
+    public static void Register(IFluidDevice device) => devices.Add(device);
+    public static void Unregister(IFluidDevice device) => devices.Remove(device);
 
     public static bool IsFluidPort(Connection connection)
         => connection.Name.StartsWith(PortPrefix, StringComparison.OrdinalIgnoreCase);
@@ -51,40 +76,168 @@ public static class FluidNetwork
     public static Connection? FindPort(Item item, string name)
         => item.Connections?.FirstOrDefault(c => c.Name == name);
 
-    /// <summary>Offers <paramref name="offer"/> to the network. Whatever isn't accepted is left in it.</summary>
-    /// <returns>Liters accepted.</returns>
-    public static double Push(Connection port, FluidMixture offer)
+    private sealed class Endpoint
     {
-        double before = offer.TotalLiquidVolume;
-        if (before <= 0.0 || !IsConnected(port)) { return 0.0; }
-        Deliver(port, new FluidPacket { IsRequest = false, Fluid = offer });
-        return before - offer.TotalLiquidVolume;
+        public required IFluidDevice Device;
+        public required Connection Port;
+        public double Pressure;
+        public double Conductance;
+        public double Transfer;
     }
 
-    /// <summary>Asks the network for up to <paramref name="liters"/> of fluid.</summary>
-    /// <returns>The fluid supplied (possibly empty).</returns>
-    public static FluidMixture Request(Connection port, double liters, FluidType? filter = null)
+    /// <summary>Ports that answered the probe signal currently being sent.</summary>
+    private static List<(IFluidDevice, Connection)>? probeResults;
+
+    /// <summary>Fluid devices call this from ReceiveSignal.</summary>
+    public static void OnSignal(IFluidDevice device, Connection connection)
     {
-        var packet = new FluidPacket { IsRequest = true, RequestedLiters = liters, Filter = filter };
-        if (liters > 0.0 && IsConnected(port)) { Deliver(port, packet); }
-        return packet.Fluid;
+        if (probeResults != null && IsFluidPort(connection)) { probeResults.Add((device, connection)); }
     }
 
-    private static void Deliver(Connection port, FluidPacket packet)
+    private static readonly HashSet<Connection> visited = new();
+    private static readonly Queue<(IFluidDevice, Connection)> queue = new();
+    private static readonly List<Endpoint> network = new();
+
+    public static void Update(float deltaTime)
     {
-        var previous = Current;
-        Current = packet;
-        try
+        Frame++;
+        visited.Clear();
+        foreach (IFluidDevice device in devices.ToList())
         {
-            Signal signal = default;
-            signal.value = "fluid";
-            signal.source = port.Item;
-            signal.strength = 1.0f;
-            port.Item.SendSignal(signal, port);
+            if (device.Item.Removed || device.Item.Connections == null) { continue; }
+            foreach (Connection port in device.Item.Connections)
+            {
+                if (!IsFluidPort(port) || !IsConnected(port) || visited.Contains(port)) { continue; }
+                Discover(device, port);
+                Settle(deltaTime);
+            }
         }
-        finally
+    }
+
+    /// <summary>Collects every port reachable from <paramref name="start"/> through pipes.</summary>
+    private static void Discover(IFluidDevice device, Connection start)
+    {
+        network.Clear();
+        queue.Clear();
+        visited.Add(start);
+        queue.Enqueue((device, start));
+        var found = new List<(IFluidDevice, Connection)>();
+        while (queue.Count > 0)
         {
-            Current = previous;
+            var (d, port) = queue.Dequeue();
+            network.Add(new Endpoint { Device = d, Port = port });
+
+            found.Clear();
+            probeResults = found;
+            try
+            {
+                Signal signal = default;
+                signal.value = "fluid";
+                signal.source = port.Item;
+                signal.strength = 1.0f;
+                port.Item.SendSignal(signal, port);
+            }
+            finally
+            {
+                probeResults = null;
+            }
+            foreach (var entry in found)
+            {
+                if (visited.Add(entry.Item2)) { queue.Enqueue(entry); }
+            }
         }
+    }
+
+    private static void Settle(float deltaTime)
+    {
+        var open = new List<Endpoint>();
+        foreach (Endpoint e in network)
+        {
+            e.Transfer = 0.0;
+            if (e.Device.TryGetPort(e.Port, out e.Pressure, out e.Conductance) && e.Conductance > 0.0) { open.Add(e); }
+            else { e.Conductance = 0.0; }
+        }
+        double totalG = open.Sum(e => e.Conductance), totalGP = open.Sum(e => e.Conductance * e.Pressure);
+
+        Transfer(open, deltaTime);
+
+        foreach (Endpoint e in network)
+        {
+            double g = totalG - e.Conductance;
+            double gp = totalGP - e.Conductance * e.Pressure;
+            e.Device.OnNetworkPressure(e.Port, g > 1e-12 ? gp / g : 0.0, Math.Max(g, 0.0));
+        }
+    }
+
+    private static void Transfer(List<Endpoint> open, float deltaTime)
+    {
+        // Find the junction pressure, dropping ports that can't flow the way it would push them (empty, full, one-way).
+        double junction = 0.0;
+        for (int iteration = 0; iteration <= network.Count; iteration++)
+        {
+            if (open.Count < 2) { return; }
+            double sumG = 0.0, sumGP = 0.0;
+            foreach (Endpoint e in open)
+            {
+                sumG += e.Conductance;
+                sumGP += e.Conductance * e.Pressure;
+            }
+            junction = sumGP / sumG;
+            int removed = open.RemoveAll(e =>
+                (e.Pressure > junction && e.Device.MaxOutflow(e.Port, junction) <= 0.0) ||
+                (e.Pressure < junction && e.Device.MaxInflow(e.Port, junction) <= 0.0));
+            if (removed == 0) { break; }
+        }
+
+        var sources = open.Where(e => e.Pressure > junction).ToList();
+        var sinks = open.Where(e => e.Pressure < junction).ToList();
+        if (sources.Count == 0 || sinks.Count == 0) { return; }
+
+        // Nothing may overshoot the junction pressure in one step, which keeps stiff devices (full tanks) stable.
+        double totalOut = 0.0, totalIn = 0.0;
+        foreach (Endpoint e in sources)
+        {
+            e.Transfer = Math.Min(e.Conductance * (e.Pressure - junction) * deltaTime, e.Device.MaxOutflow(e.Port, junction));
+            totalOut += e.Transfer;
+        }
+        foreach (Endpoint e in sinks)
+        {
+            e.Transfer = Math.Min(e.Conductance * (junction - e.Pressure) * deltaTime, e.Device.MaxInflow(e.Port, junction));
+            totalIn += e.Transfer;
+        }
+        double total = Math.Min(totalOut, totalIn);
+        if (total < MinTransfer) { return; }
+
+        var flow = new FluidMixture();
+        foreach (Endpoint e in sources)
+        {
+            double liters = e.Transfer * total / totalOut;
+            if (liters > MinTransfer) { flow.Merge(e.Device.Extract(e.Port, liters)); }
+        }
+
+        double remaining = totalIn;
+        foreach (Endpoint e in sinks)
+        {
+            if (flow.IsEmpty || remaining <= 0.0) { break; }
+            FluidMixture share = flow.ExtractFraction(e.Transfer / remaining);
+            remaining -= e.Transfer;
+            if (!share.IsEmpty) { e.Device.Insert(e.Port, share); }
+        }
+        // Rounding can leave a trace behind; never destroy fluid.
+        if (!flow.IsEmpty)
+        {
+            Endpoint largest = sinks.MaxBy(e => e.Transfer)!;
+            largest.Device.Insert(largest.Port, flow);
+        }
+    }
+}
+
+[HarmonyPatch(typeof(MapEntity), nameof(MapEntity.UpdateAll))]
+public static class FluidNetworkUpdatePatch
+{
+    public static void Postfix(float deltaTime)
+    {
+        if (!HullSim.IsAuthority) { return; }
+        FluidNetwork.Update(deltaTime);
     }
 }

@@ -35,7 +35,7 @@ public partial class FluidContainer
 
         new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.08f), layout.RectTransform), "", font: GUIStyle.SmallFont)
         {
-            TextGetter = () => $"Temperature: {Contents.Temperature:0.#} K    Mass: {Contents.TotalMass / 1000.0:0.##} kg"
+            TextGetter = () => $"Temperature: {Contents.Temperature:0.#} K    Pressure: {Pressure / 1000.0:0.#} kPa    Mass: {Contents.TotalMass / 1000.0:0.##} kg"
         };
 
         contentsList = new GUIListBox(new RectTransform(new Vector2(1.0f, 0.5f), layout.RectTransform));

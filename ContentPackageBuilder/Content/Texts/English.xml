@@ -3,4 +3,6 @@
   <connection.fluid>fluid</connection.fluid>
   <connection.fluidin>fluid_in</connection.fluidin>
   <connection.fluidout>fluid_out</connection.fluidout>
+  <connection.sethead>set_head</connection.sethead>
+  <connection.setflow>set_flow</connection.setflow>
 </infotexts>

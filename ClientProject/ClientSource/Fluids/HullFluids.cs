@@ -17,7 +17,7 @@ public sealed partial class HullFluids
     /// <summary>Console command: prints the fluid state of the controlled character's hull.</summary>
     public static void PrintCurrentHull(string[] args)
     {
-        foreach (var (text, color) in HullFluidsReadout.Describe(Character.Controlled?.CurrentHull))
+        foreach (var (text, color) in HullFluidsReadout.Describe(Character.Controlled?.CurrentHull, Character.Controlled?.WorldPosition.Y ?? 0.0f))
         {
             Plugin.DebugConsole.NewMessage(text, color);
         }

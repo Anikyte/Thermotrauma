@@ -19,6 +19,8 @@ public partial class Plugin : IBarotraumaPlugin
 
         ItemComponentRegistrar.RegisterItemComponent<FluidContainer>();
         ItemComponentRegistrar.RegisterItemComponent<FluidAnalyzer>();
+        ItemComponentRegistrar.RegisterItemComponent<FluidVent>();
+        ItemComponentRegistrar.RegisterItemComponent<FluidPump>();
         HarmonyProvider.PatchAll();
         GameNetwork.RegisterNetworkHeaders<ThermoNetHeader>();
 

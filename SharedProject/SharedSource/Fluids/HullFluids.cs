@@ -53,6 +53,20 @@ public sealed partial class HullFluids
     /// <summary>Gas pressure in pascals (ideal gas).</summary>
     public double Pressure => PartialPressure(Gases.TotalMoles);
 
+    /// <summary>Pressure at a world height: gas pressure, plus the weight of the liquid above if submerged.</summary>
+    public double PressureAt(float worldY)
+    {
+        double pressure = Pressure;
+        double depth = (Hull.WorldSurface - worldY) * Physics.DisplayToRealWorldRatio;
+        double volume = Liquids.TotalLiquidVolume;
+        if (depth > 0.0 && volume > 0.0)
+        {
+            // g/L is kg/m³.
+            pressure += Liquids.TotalMass / volume * FluidEnvironment.Gravity * depth;
+        }
+        return pressure;
+    }
+
     public double PartialPressure(double moles)
         => GasVolumeLiters <= 0.0 ? 0.0 : moles * GasConstant * Temperature / (GasVolumeLiters / 1000.0);
 
@@ -136,6 +150,25 @@ public sealed partial class HullFluids
         }
 
         ReconcileOxygen();
+    }
+
+    /// <summary>
+    /// Gas escapes through open gaps to the outside (breaches, open hatches) while it's above the sea pressure there.
+    /// Vanilla floods a room regardless of the air in it, so without this the trapped air would compress without limit.
+    /// </summary>
+    public void VentToSea(float deltaTime)
+    {
+        foreach (Gap gap in Hull.ConnectedGaps)
+        {
+            if (gap.IsRoomToRoom || gap.Open <= 0.0f) { continue; }
+            double pressure = Pressure;
+            double seaPressure = FluidEnvironment.SeaPressureAt(gap.WorldRect.Y);
+            if (pressure <= seaPressure || pressure <= 0.0) { continue; }
+            // Pressure is proportional to moles, so removing this fraction lands exactly on the sea pressure.
+            double excess = 1.0 - seaPressure / pressure;
+            TakeGas(excess * Math.Min(1.0, gap.Open * GapGasPatch.GasFlowRate * deltaTime));
+            WriteOxygen();
+        }
     }
 
     /// <summary>Applies vanilla's oxygen changes since the last sync (breathing, vents, fires) to the O₂ in the gas pool.</summary>

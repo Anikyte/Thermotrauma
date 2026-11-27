@@ -5,5 +5,6 @@
   <Item file="%ModDir%/Content/Items/Fluids/FluidTank.xml" />
   <Item file="%ModDir%/Content/Items/Fluids/Pipe.xml" />
   <Item file="%ModDir%/Content/Items/Fluids/FluidAnalyzer.xml" />
+  <Item file="%ModDir%/Content/Items/Fluids/Vents.xml" />
   <Item file="%ModDir%/Content/Items/Pumps/Pumps.xml" />
 </ContentPackage>

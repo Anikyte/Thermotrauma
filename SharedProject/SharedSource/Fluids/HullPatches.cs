@@ -18,6 +18,7 @@ public static class HullUpdatePatch
         if (!HullSim.IsAuthority) { return; }
         HullFluids fluids = HullFluids.Get(__instance);
         fluids.Reconcile();
+        fluids.VentToSea(deltaTime);
 #if SERVER
         fluids.UpdateNetworking(deltaTime);
 #endif
