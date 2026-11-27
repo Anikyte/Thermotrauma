@@ -1,5 +1,26 @@
-# Base Barotrauma Plugin
+## Thermotrauma
 
-This repository provides a base template used by most Barotrauma plugins.
+### A total overhaul for Barotrauma set on Saturn's moon Titan, featuring thermodynamics, fluid dynamics, and more to come.
+Because Barotrauma wasn't difficult enough. Really, it wasn't.  
+A reasonably skilled and serious crew can easily blitz through 90% of the campaign. That's no fun. _Chaos_ is fun.
 
-Documentation available at https://regalis11.github.io/BaroModDoc/Plugins/GettingStarted.html
+**Current Goals: (in order of priority)**
+* Fluid dynamics and thermodynamics (underway)
+* * Fluid containers
+* * * Fluid types
+* * Plumbing
+* * Phase transitions
+* Item dynamics
+* * New manufacturing pipelines
+* * Pneumatic tubes
+* Electricty overhaul
+* * Full circuits
+* * RF system
+* Realistic Radiation
+* * Realistic nuclear fission/fusion pathways
+* Symptom based medical system
+* Biome overhaul
+* Boss overhaul
+* Surface, air, and space areas
+* * Flying machines
+* * Aero/Hydrodynamics
