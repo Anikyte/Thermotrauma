@@ -18,6 +18,7 @@ public partial class Plugin : IBarotraumaPlugin
         DebugConsole.NewMessage("Plugin loaded", Color.Lime);
 
         ItemComponentRegistrar.RegisterItemComponent<FluidContainer>();
+        ItemComponentRegistrar.RegisterItemComponent<FluidAnalyzer>();
         HarmonyProvider.PatchAll();
         GameNetwork.RegisterNetworkHeaders<ThermoNetHeader>();
 
