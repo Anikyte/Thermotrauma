@@ -6,7 +6,8 @@ namespace Thermotrauma.Fluids;
 
 /// <summary>
 /// Something with fluid ports that can take part in a pipe network.
-/// Each port has a pressure and a conductance; fluid flows from high to low pressure.
+/// Each port has a pressure and a conductance; fluid flows from high to low pressure, but only out of output ports
+/// (fluid_out) and into input ports (fluid_in). Only output ports are asked for outflow, and only inputs for inflow.
 /// </summary>
 public interface IFluidDevice
 {
@@ -21,9 +22,11 @@ public interface IFluidDevice
     /// <summary>Liters that can flow into the port before its pressure rises to <paramref name="targetPressure"/>.</summary>
     double MaxInflow(Connection port, double targetPressure);
 
-    FluidMixture Extract(Connection port, double liters);
+    /// <summary>Removes up to <paramref name="liters"/> through an output port (measured at the port's pressure).</summary>
+    FluidPacket Extract(Connection port, double liters);
 
-    void Insert(Connection port, FluidMixture fluid);
+    /// <summary>Takes in fluid through an input port. <paramref name="liters"/> is the volume it was drawn as.</summary>
+    void Insert(Connection port, FluidPacket fluid, double liters);
 
     /// <summary>
     /// Called each frame after the network has settled, with the conductance-weighted pressure (Pa) of the other
@@ -75,6 +78,9 @@ public static class FluidNetwork
     public static bool IsPipe(Wire wire) => wire.Item.HasTag(PipeTag);
 
     public static bool IsConnected(Connection? port) => port != null && port.Recipients.Count > 0;
+
+    /// <summary>Fluid leaves a device through its output ports and enters through its inputs.</summary>
+    public static bool IsOutlet(Connection port) => port.IsOutput;
 
     public static Connection? FindPort(Item item, string name)
         => item.Connections?.FirstOrDefault(c => c.Name == name);
@@ -178,7 +184,8 @@ public static class FluidNetwork
 
     private static void Transfer(List<Endpoint> open, float deltaTime)
     {
-        // Find the junction pressure, dropping ports that can't flow the way it would push them (empty, full, one-way).
+        // Find the junction pressure, dropping ports that can't flow the way it would push them: inputs above it,
+        // outputs below it, and anything empty or full.
         double junction = 0.0;
         for (int iteration = 0; iteration <= network.Count; iteration++)
         {
@@ -191,8 +198,8 @@ public static class FluidNetwork
             }
             junction = sumGP / sumG;
             int removed = open.RemoveAll(e =>
-                (e.Pressure > junction && e.Device.MaxOutflow(e.Port, junction) <= 0.0) ||
-                (e.Pressure < junction && e.Device.MaxInflow(e.Port, junction) <= 0.0));
+                (e.Pressure > junction && (!IsOutlet(e.Port) || e.Device.MaxOutflow(e.Port, junction) <= 0.0)) ||
+                (e.Pressure < junction && (IsOutlet(e.Port) || e.Device.MaxInflow(e.Port, junction) <= 0.0)));
             if (removed == 0) { break; }
         }
 
@@ -215,7 +222,7 @@ public static class FluidNetwork
         double total = Math.Min(totalOut, totalIn);
         if (total < MinTransfer) { return; }
 
-        var flow = new FluidMixture();
+        var flow = new FluidPacket();
         foreach (Endpoint e in sources)
         {
             double liters = e.Transfer * total / totalOut;
@@ -226,15 +233,16 @@ public static class FluidNetwork
         foreach (Endpoint e in sinks)
         {
             if (flow.IsEmpty || remaining <= 0.0) { break; }
-            FluidMixture share = flow.ExtractFraction(e.Transfer / remaining);
+            double fraction = e.Transfer / remaining;
+            FluidPacket share = flow.ExtractFraction(fraction);
             remaining -= e.Transfer;
-            if (!share.IsEmpty) { e.Device.Insert(e.Port, share); }
+            if (!share.IsEmpty) { e.Device.Insert(e.Port, share, e.Transfer * total / totalIn); }
         }
         // Rounding can leave a trace behind; never destroy fluid.
         if (!flow.IsEmpty)
         {
             Endpoint largest = sinks.MaxBy(e => e.Transfer)!;
-            largest.Device.Insert(largest.Port, flow);
+            largest.Device.Insert(largest.Port, flow, 0.0);
         }
     }
 }

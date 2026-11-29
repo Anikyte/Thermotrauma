@@ -10,6 +10,7 @@ namespace Thermotrauma.Fluids;
 /// Draws fluid in through fluid_in and pushes it out of fluid_out at the inlet pressure plus a set head pressure.
 /// Speed caps the flow. It never touches the hull: inlets and outlets do that.
 /// Fluid passes through a small internal chamber, since the inlet and outlet are on separate pipe networks.
+/// It's a displacement pump: it moves a volume per second, so on gas it acts as a compressor.
 /// </summary>
 public partial class FluidPump : Powered, IFluidDevice, IServerSerializable, IClientSerializable
 {
@@ -80,7 +81,9 @@ public partial class FluidPump : Powered, IFluidDevice, IServerSerializable, ICl
 
     public bool IsRunning { get; private set; }
 
-    private readonly FluidMixture chamber = new();
+    private readonly FluidPacket chamber = new();
+    /// <summary>Volume of what's in the chamber, as it was drawn in.</summary>
+    private double chamberLiters;
     private double ChamberCapacity => MaxFlow * ChamberSeconds;
 
     /// <summary>Liters the inlet may still take this frame.</summary>
@@ -185,7 +188,7 @@ public partial class FluidPump : Powered, IFluidDevice, IServerSerializable, ICl
         if (port.Name == OutPort)
         {
             pressure = DischargePressure;
-            return IsRunning && !chamber.IsEmpty;
+            return IsRunning && chamberLiters > 0.0;
         }
         pressure = 0.0;
         return false;
@@ -208,26 +211,67 @@ public partial class FluidPump : Powered, IFluidDevice, IServerSerializable, ICl
     }
 
     public double MaxOutflow(Connection port, double targetPressure)
-        => port.Name == OutPort && IsRunning ? chamber.TotalLiquidVolume : 0.0;
+        => port.Name == OutPort && IsRunning ? chamberLiters : 0.0;
 
     public double MaxInflow(Connection port, double targetPressure)
     {
         if (port.Name != InPort || !IsRunning || allowanceFrame != FluidNetwork.Frame) { return 0.0; }
-        return Math.Max(0.0, Math.Min(inletAllowance, ChamberCapacity - chamber.TotalLiquidVolume));
+        return Math.Max(0.0, Math.Min(inletAllowance, ChamberCapacity - chamberLiters));
     }
 
-    public FluidMixture Extract(Connection port, double liters)
+    public FluidPacket Extract(Connection port, double liters)
     {
-        FluidMixture taken = chamber.ExtractVolume(liters);
-        movedLastFrame += taken.TotalLiquidVolume;
+        if (chamberLiters <= 0.0) { return new FluidPacket(); }
+        double fraction = Math.Min(1.0, liters / chamberLiters);
+        FluidPacket taken = chamber.ExtractFraction(fraction);
+        double moved = chamberLiters * fraction;
+        chamberLiters = chamber.IsEmpty ? 0.0 : chamberLiters - moved;
+        movedLastFrame += moved;
         return taken;
     }
 
-    public void Insert(Connection port, FluidMixture fluid)
+    public void Insert(Connection port, FluidPacket fluid, double liters)
     {
-        inletAllowance -= fluid.TotalLiquidVolume;
-        inflowThisFrame += fluid.TotalLiquidVolume;
+        Compress(fluid);
+        inletAllowance -= liters;
+        inflowThisFrame += liters;
+        chamberLiters += liters;
         chamber.Merge(fluid);
+    }
+
+    /// <summary>Lowest inlet pressure used for the compression ratio, Pa, so pumping from near vacuum stays finite.</summary>
+    private const double MinCompressionInletPressure = 1000.0;
+
+    /// <summary>Highest compression ratio heated for in one pass.</summary>
+    private const double MaxCompressionRatio = 1000.0;
+
+    /// <summary>
+    /// The work of raising the fluid from inlet to outlet pressure ends up as heat in it: gas is compressed
+    /// adiabatically (T·r^((γ-1)/γ)), liquid takes ΔP·V.
+    /// </summary>
+    private void Compress(FluidPacket fluid)
+    {
+        double inlet = Math.Max(InletPressure, MinCompressionInletPressure);
+        double outlet = Math.Max(DischargePressure, inlet);
+
+        if (!fluid.Gas.IsEmpty)
+        {
+            double cp = fluid.Gas.HeatCapacity, cv = fluid.Gas.IsochoricHeatCapacity;
+            if (cp > 0.0 && cv > 0.0)
+            {
+                double gamma = cp / cv;
+                double ratio = Math.Min(outlet / inlet, MaxCompressionRatio);
+                fluid.Gas.Temperature *= (float)Math.Pow(ratio, (gamma - 1.0) / gamma);
+            }
+        }
+        if (!fluid.Liquid.IsEmpty)
+        {
+            double capacity = fluid.Liquid.HeatCapacity;
+            if (capacity > 0.0)
+            {
+                fluid.Liquid.Temperature += (float)((outlet - inlet) * fluid.Liquid.TotalLiquidVolume / 1000.0 / capacity);
+            }
+        }
     }
 
     private const float SyncInterval = 0.25f;

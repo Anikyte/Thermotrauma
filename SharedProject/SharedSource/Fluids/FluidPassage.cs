@@ -4,9 +4,9 @@ using Barotrauma.Items.Components;
 namespace Thermotrauma.Fluids;
 
 /// <summary>
-/// A pass-through between two pipe networks (fluid_in and fluid_out), used by inline devices like valves and heaters.
-/// Each port sits at the pressure of the network on the other side, with a set conductance, so fluid flows from the
-/// higher side to the lower one. Fluid passes through a small chamber, since the two sides settle separately.
+/// A one-way pass-through from fluid_in to fluid_out, used by inline devices like valves and heaters.
+/// Each port sits at the pressure of the network on the other side, with a set conductance, so fluid flows through
+/// while the inlet side is higher. Fluid passes through a small chamber, since the two sides settle separately.
 /// </summary>
 public sealed class FluidPassage
 {
@@ -17,10 +17,7 @@ public sealed class FluidPassage
     private const double ChamberFrames = 2.0;
 
     /// <summary>Called on fluid as it enters the chamber, before it's stored.</summary>
-    public Action<FluidMixture>? OnEnter;
-
-    /// <summary>Only allow flow from fluid_in to fluid_out.</summary>
-    public bool OneWay;
+    public Action<FluidPacket>? OnEnter;
 
     /// <summary>L/s per Pa through the passage. Zero closes it.</summary>
     public double Conductance;
@@ -29,7 +26,7 @@ public sealed class FluidPassage
     public double InLinePressure { get; private set; }
     public double OutLinePressure { get; private set; }
 
-    /// <summary>Liters per second moving from fluid_in to fluid_out, averaged. Negative is backwards.</summary>
+    /// <summary>Liters per second moving from fluid_in to fluid_out, averaged.</summary>
     public float CurrFlow { get; set; }
 
     private double inLineConductance, outLineConductance;
@@ -37,7 +34,8 @@ public sealed class FluidPassage
     private double movedLastFrame;
     private double lastDeltaTime = 1.0 / 60.0;
 
-    private readonly FluidMixture chamber = new();
+    private readonly FluidPacket chamber = new();
+    private double chamberLiters;
 
     public static bool IsPort(Connection port) => port.Name is InPort or OutPort;
 
@@ -46,7 +44,7 @@ public sealed class FluidPassage
     {
         if (!HullSim.IsAuthority) { return; }
         CurrFlow = Microsoft.Xna.Framework.MathHelper.Lerp(CurrFlow, (float)(movedLastFrame / Math.Max(deltaTime, 1e-4f)), Math.Min(1.0f, deltaTime * 4.0f));
-        if (Math.Abs(CurrFlow) < 0.01f) { CurrFlow = 0.0f; }
+        if (CurrFlow < 0.01f) { CurrFlow = 0.0f; }
         movedLastFrame = 0.0;
         lastDeltaTime = Math.Max(deltaTime, 1e-4f);
         // Ports without pipes don't get pressure updates.
@@ -63,7 +61,7 @@ public sealed class FluidPassage
         conductance = Conductance;
         // Nothing open on the far side means there's nowhere to go.
         double farConductance = isIn ? outLineConductance : inLineConductance;
-        return Conductance > 0.0 && (farConductance > 0.0 || !chamber.IsEmpty);
+        return Conductance > 0.0 && (farConductance > 0.0 || chamberLiters > 0.0);
     }
 
     public void OnNetworkPressure(Connection port, double pressure, double conductance)
@@ -82,28 +80,26 @@ public sealed class FluidPassage
         }
     }
 
-    public double MaxOutflow(Connection port)
-    {
-        if (OneWay && port.Name == InPort) { return 0.0; }
-        return chamber.TotalLiquidVolume;
-    }
+    public double MaxOutflow(Connection port) => port.Name == OutPort ? chamberLiters : 0.0;
 
     public double MaxInflow(Connection port)
-    {
-        if (OneWay && port.Name == OutPort) { return 0.0; }
-        return Math.Max(0.0, ChamberCapacity - chamber.TotalLiquidVolume);
-    }
+        => port.Name == InPort ? Math.Max(0.0, ChamberCapacity - chamberLiters) : 0.0;
 
-    public FluidMixture Extract(Connection port, double liters)
+    public FluidPacket Extract(Connection port, double liters)
     {
-        FluidMixture taken = chamber.ExtractVolume(liters);
-        movedLastFrame += port.Name == OutPort ? taken.TotalLiquidVolume : -taken.TotalLiquidVolume;
+        if (chamberLiters <= 0.0) { return new FluidPacket(); }
+        double fraction = Math.Min(1.0, liters / chamberLiters);
+        FluidPacket taken = chamber.ExtractFraction(fraction);
+        double moved = chamberLiters * fraction;
+        chamberLiters = chamber.IsEmpty ? 0.0 : chamberLiters - moved;
+        movedLastFrame += moved;
         return taken;
     }
 
-    public void Insert(Connection port, FluidMixture fluid)
+    public void Insert(Connection port, FluidPacket fluid, double liters)
     {
         OnEnter?.Invoke(fluid);
+        chamberLiters += liters;
         chamber.Merge(fluid);
     }
 }

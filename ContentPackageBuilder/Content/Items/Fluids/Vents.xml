@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Items>
-  <!-- Open a pipe to the hull it's in, or to the sea if placed outside. -->
+  <!-- Open a pipe to the hull it's in, or to the sea if placed outside. An intake feeds fluid_out (liquid above it first, then the room's gas); an outlet empties fluid_in into its surroundings. -->
   <Item name="Fluid Intake" identifier="fluidintake" tags="fluidvent" category="Machine" scale="0.5" linkable="false">
     <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,322,143,143" />
-    <FluidVent allowintake="true" allowdischarge="false" flowconductance="20" canbeselected="true" msg="ItemMsgInteractSelect">
+    <FluidVent flowconductance="20" canbeselected="true" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.2,0.2" minsize="360,220" anchor="Center" style="ItemUI" />
     </FluidVent>
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
-      <output name="fluid" displayname="connection.fluid" />
+      <output name="fluid_out" displayname="connection.fluidout" />
       <input name="set_flow" displayname="connection.setflow" />
     </ConnectionPanel>
   </Item>
   <Item name="Fluid Outlet" identifier="fluidoutlet" tags="fluidvent" category="Machine" scale="0.5" linkable="false">
     <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,16,143,143" />
-    <FluidVent allowintake="false" allowdischarge="true" flowconductance="20" canbeselected="true" msg="ItemMsgInteractSelect">
+    <FluidVent flowconductance="20" canbeselected="true" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.2,0.2" minsize="360,220" anchor="Center" style="ItemUI" />
     </FluidVent>
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
-      <input name="fluid" displayname="connection.fluid" />
+      <input name="fluid_in" displayname="connection.fluidin" />
       <input name="set_flow" displayname="connection.setflow" />
     </ConnectionPanel>
   </Item>

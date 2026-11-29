@@ -42,31 +42,76 @@ public static class FluidEnvironment
     public static double FreeVolume(Hull? hull)
         => hull == null ? double.PositiveInfinity : Math.Max(0.0, (hull.Volume - hull.WaterVolume) * FluidNetwork.LitersPerHullUnit);
 
-    /// <summary>Removes liquid from the hull (keeping vanilla water in step), or draws sea fluid.</summary>
-    public static FluidMixture TakeLiquid(Hull? hull, double liters)
+    /// <summary>
+    /// Draws through an opening at the given height: liquid above it first, then the hull's gas.
+    /// Outside, it's sea fluid at sea temperature.
+    /// </summary>
+    public static FluidPacket Take(Hull? hull, float worldY, double liters)
     {
         if (hull == null)
         {
             var sea = new FluidMixture { Temperature = FluidNetwork.AmbientTemperature };
             sea.Add(FluidNetwork.SeaFluid, liters * FluidNetwork.SeaFluid.MolesPerLiter);
-            return sea;
+            return FluidPacket.OfLiquid(sea);
         }
-        FluidMixture taken = HullFluids.Get(hull).TakeLiquid(liters);
-        hull.WaterVolume -= (float)(taken.TotalLiquidVolume / FluidNetwork.LitersPerHullUnit);
+        HullFluids fluids = HullFluids.Get(hull);
+        FluidPacket taken = fluids.TakeVolume(liters, AvailableLiquid(hull, worldY));
+        if (!taken.Liquid.IsEmpty) { SyncWater(hull); }
+        if (!taken.Gas.IsEmpty) { fluids.WriteOxygen(); }
         return taken;
     }
 
-    /// <summary>Adds liquid to the hull (keeping vanilla water in step), or dumps it into the sea.</summary>
-    public static void AddLiquid(Hull? hull, FluidMixture fluid)
+    /// <summary>
+    /// Liters that can be drawn at the given height before the pressure there falls to <paramref name="targetPressure"/>:
+    /// the liquid above it, plus as much gas as can expand out.
+    /// </summary>
+    public static double AvailableVolume(Hull? hull, float worldY, double targetPressure)
+    {
+        if (hull == null) { return double.PositiveInfinity; }
+        HullFluids fluids = HullFluids.Get(hull);
+        double gas = 0.0, pressure = fluids.Pressure;
+        if (pressure > targetPressure && pressure > 0.0)
+        {
+            gas = fluids.GasVolumeLiters * (1.0 - Math.Max(targetPressure, 0.0) / pressure);
+        }
+        return AvailableLiquid(hull, worldY) + gas;
+    }
+
+    /// <summary>Releases fluid into the hull (keeping vanilla water and oxygen in step), or into the sea, where it's lost.</summary>
+    public static void Add(Hull? hull, FluidPacket fluid)
     {
         if (hull == null)
         {
             fluid.Clear();
             return;
         }
-        double liters = fluid.TotalLiquidVolume;
         HullFluids fluids = HullFluids.Get(hull);
-        fluids.AddToPool(fluids.Liquids, fluid);
-        hull.WaterVolume += (float)(liters / FluidNetwork.LitersPerHullUnit);
+        bool liquid = !fluid.Liquid.IsEmpty, gas = !fluid.Gas.IsEmpty;
+        fluids.Add(fluid);
+        if (liquid) { SyncWater(hull); }
+        if (gas) { fluids.WriteOxygen(); }
     }
+
+    public static void AddLiquid(Hull? hull, FluidMixture liquid) => Add(hull, FluidPacket.OfLiquid(liquid));
+
+    public static void AddGas(Hull? hull, FluidMixture gas)
+    {
+        var packet = new FluidPacket();
+        packet.Gas.Merge(gas);
+        Add(hull, packet);
+    }
+
+    /// <summary>Takes a fraction of the hull's gas. Outside there's no gas to take.</summary>
+    public static FluidMixture TakeGas(Hull? hull, double fraction)
+    {
+        if (hull == null) { return new FluidMixture(); }
+        HullFluids fluids = HullFluids.Get(hull);
+        FluidMixture taken = fluids.TakeGas(fraction);
+        fluids.WriteOxygen();
+        return taken;
+    }
+
+    /// <summary>Sets vanilla water to the hull's liquid pool.</summary>
+    private static void SyncWater(Hull hull)
+        => hull.WaterVolume = (float)(HullFluids.Get(hull).LiquidVolume / FluidNetwork.LitersPerHullUnit);
 }

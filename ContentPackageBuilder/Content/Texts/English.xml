@@ -5,10 +5,12 @@
   <connection.fluidout>fluid_out</connection.fluidout>
   <connection.sethead>set_head</connection.sethead>
   <connection.setflow>set_flow</connection.setflow>
-  <connection.fluid1>fluid_1</connection.fluid1>
-  <connection.fluid2>fluid_2</connection.fluid2>
-  <connection.fluid3>fluid_3</connection.fluid3>
-  <connection.fluid4>fluid_4</connection.fluid4>
   <connection.setopen>set_open</connection.setopen>
   <connection.settemperature>set_temperature</connection.settemperature>
+  <connection.fluidin1>fluid_in_1</connection.fluidin1>
+  <connection.fluidin2>fluid_in_2</connection.fluidin2>
+  <connection.fluidin3>fluid_in_3</connection.fluidin3>
+  <connection.fluidout1>fluid_out_1</connection.fluidout1>
+  <connection.fluidout2>fluid_out_2</connection.fluidout2>
+  <connection.fluidout3>fluid_out_3</connection.fluidout3>
 </infotexts>

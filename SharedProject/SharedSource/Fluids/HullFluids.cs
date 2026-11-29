@@ -6,22 +6,18 @@ using Barotrauma;
 namespace Thermotrauma.Fluids;
 
 /// <summary>
-/// Fluid state of a hull: a liquid pool and a gas pool at one shared temperature.
+/// Fluid state of a hull: a liquid pool and a gas pool at one shared temperature, with phase changes between them.
 /// Vanilla still simulates the water level and breathable oxygen. The liquid pool is kept equal to vanilla water,
 /// and vanilla oxygen is kept equal to the O₂ in the gas pool.
 /// </summary>
-public sealed partial class HullFluids
+public sealed partial class HullFluids : FluidVessel
 {
-    public const float GasConstant = 8.314f;
     public const float StandardPressure = 101325.0f;
     public const float DefaultTemperature = 293.15f;
 
     /// <summary>Moles of O₂ per unit of vanilla oxygen: 100% oxygen ≙ 21 kPa partial pressure at 293.15 K.</summary>
     public const double MolesO2PerOxygenUnit =
         0.21 * StandardPressure * (FluidNetwork.LitersPerHullUnit / 1000.0) / (GasConstant * DefaultTemperature);
-
-    /// <summary>Gas space never drops below this fraction of the hull, so pressure stays finite when flooded.</summary>
-    private const double MinGasFraction = 0.01;
 
     private const double LiquidEpsilon = 0.01;
 
@@ -32,26 +28,8 @@ public sealed partial class HullFluids
     public static bool TryGet(Hull hull, out HullFluids fluids) => states.TryGetValue(hull, out fluids!);
 
     public Hull Hull { get; }
-    public FluidMixture Liquids { get; } = new();
-    public FluidMixture Gases { get; } = new();
 
-    /// <summary>Kelvin. Shared by both pools.</summary>
-    public float Temperature
-    {
-        get => Liquids.Temperature;
-        set
-        {
-            Liquids.Temperature = value;
-            Gases.Temperature = value;
-        }
-    }
-
-    public double VolumeLiters => Hull.Volume * FluidNetwork.LitersPerHullUnit;
-
-    public double GasVolumeLiters => Math.Max(VolumeLiters - Liquids.TotalLiquidVolume, VolumeLiters * MinGasFraction);
-
-    /// <summary>Gas pressure in pascals (ideal gas).</summary>
-    public double Pressure => PartialPressure(Gases.TotalMoles);
+    public override double VolumeLiters => Hull.Volume * FluidNetwork.LitersPerHullUnit;
 
     /// <summary>Pressure at a world height: gas pressure, plus the weight of the liquid above if submerged.</summary>
     public double PressureAt(float worldY)
@@ -67,9 +45,6 @@ public sealed partial class HullFluids
         return pressure;
     }
 
-    public double PartialPressure(double moles)
-        => GasVolumeLiters <= 0.0 ? 0.0 : moles * GasConstant * Temperature / (GasVolumeLiters / 1000.0);
-
     /// <summary>Vanilla oxygen as of the last sync, to detect changes vanilla made since.</summary>
     private float lastOxygen;
 
@@ -79,13 +54,14 @@ public sealed partial class HullFluids
         InitializeDefault();
     }
 
-    /// <summary>Air at 1 atm (O₂ from vanilla oxygen, the rest N₂) and sea fluid for any existing water.</summary>
+    /// <summary>Air at 1 atm (O₂ from vanilla oxygen, the rest N₂) and sea fluid at sea temperature for any existing water.</summary>
     private void InitializeDefault()
     {
         Liquids.Clear();
         Gases.Clear();
         Temperature = DefaultTemperature;
 
+        // Water first, so the air fills only the space above it.
         FluidType sea = FluidNetwork.SeaFluid;
         Liquids.Add(sea, Hull.WaterVolume * FluidNetwork.LitersPerHullUnit * sea.MolesPerLiter);
 
@@ -94,38 +70,24 @@ public sealed partial class HullFluids
         Gases.Add(FluidTypes.Oxygen, oxygen);
         Gases.Add(FluidTypes.Nitrogen, Math.Max(0.0, total - oxygen));
 
+        // The water is at sea temperature, the air at room temperature; they share whatever they mix to.
+        double liquidHeat = Liquids.HeatCapacity, gasHeat = Gases.HeatCapacity;
+        if (liquidHeat + gasHeat > 0.0)
+        {
+            Temperature = (float)((liquidHeat * FluidNetwork.AmbientTemperature + gasHeat * DefaultTemperature) / (liquidHeat + gasHeat));
+        }
+
         lastOxygen = Hull.Oxygen;
     }
 
-    /// <summary>Adds fluid to a pool, mixing the shared temperature by the heat capacity of both pools.</summary>
-    public void AddToPool(FluidMixture pool, FluidMixture incoming)
-    {
-        if (incoming.IsEmpty) { return; }
-        double existing = Liquids.HeatCapacity + Gases.HeatCapacity;
-        double added = incoming.HeatCapacity;
-        float temperature = existing + added > 0.0
-            ? (float)((existing * Temperature + added * incoming.Temperature) / (existing + added))
-            : incoming.Temperature;
-        incoming.Temperature = temperature;
-        Temperature = temperature;
-        pool.Merge(incoming);
-        MarkDirty();
-    }
+    protected override void OnChanged() => MarkDirty();
 
-    /// <summary>Removes liquid proportionally.</summary>
-    public FluidMixture TakeLiquid(double liters)
+    /// <summary>Boils and condenses, then writes the new liquid level and oxygen back to vanilla.</summary>
+    public void UpdatePhases(float deltaTime, bool writeBack)
     {
-        FluidMixture taken = Liquids.ExtractVolume(liters);
-        if (!taken.IsEmpty) { MarkDirty(); }
-        return taken;
-    }
-
-    /// <summary>Removes the given fraction of the gas pool.</summary>
-    public FluidMixture TakeGas(double fraction)
-    {
-        FluidMixture taken = Gases.ExtractFraction(fraction);
-        if (!taken.IsEmpty) { MarkDirty(); }
-        return taken;
+        if (UpdatePhases(deltaTime) <= 0.0 || !writeBack) { return; }
+        Hull.WaterVolume = (float)(LiquidVolume / FluidNetwork.LitersPerHullUnit);
+        WriteOxygen();
     }
 
     /// <summary>
@@ -203,8 +165,7 @@ public sealed partial class HullFluids
     {
         var element = new XElement(ElementName,
             new XAttribute("temperature", Temperature.ToString("R", CultureInfo.InvariantCulture)));
-        WritePool(element, "Liquid", Liquids);
-        WritePool(element, "Gas", Gases);
+        WritePools(element);
         hullElement.Add(element);
     }
 
@@ -216,40 +177,11 @@ public sealed partial class HullFluids
         fluids.Liquids.Clear();
         fluids.Gases.Clear();
         fluids.Temperature = element.GetAttributeFloat("temperature", DefaultTemperature);
-        ReadPool(element, "Liquid", fluids.Liquids);
-        ReadPool(element, "Gas", fluids.Gases);
+        fluids.ReadPools(element);
         fluids.lastOxygen = hull.Oxygen;
-    }
-
-    private static void WritePool(XElement parent, string name, FluidMixture pool)
-    {
-        foreach (var (type, moles) in pool.Moles)
-        {
-            parent.Add(new XElement(name,
-                new XAttribute("identifier", type.Identifier.Value),
-                new XAttribute("moles", moles.ToString("R", CultureInfo.InvariantCulture))));
-        }
-    }
-
-    private static void ReadPool(XElement parent, string name, FluidMixture pool)
-    {
-        foreach (XElement fluidElement in parent.Elements(name))
-        {
-            Identifier identifier = fluidElement.GetAttributeIdentifier("identifier", Identifier.Empty);
-            if (FluidTypes.TryGet(identifier, out FluidType type))
-            {
-                pool.Add(type, fluidElement.GetAttributeDouble("moles", 0.0));
-            }
-        }
     }
 
     /// <summary>Replaces the state with one received from the server.</summary>
     public void ApplySync(float temperature, IEnumerable<(Identifier, float)> liquids, IEnumerable<(Identifier, float)> gases)
-    {
-        Liquids.Clear();
-        Gases.Clear();
-        Temperature = temperature;
-        foreach (var (id, moles) in liquids) { if (FluidTypes.TryGet(id, out var t)) { Liquids.Add(t, moles); } }
-        foreach (var (id, moles) in gases) { if (FluidTypes.TryGet(id, out var t)) { Gases.Add(t, moles); } }
-    }
+        => ReplaceWith(temperature, liquids.Select(l => (l.Item1, (double)l.Item2)), gases.Select(g => (g.Item1, (double)g.Item2)));
 }

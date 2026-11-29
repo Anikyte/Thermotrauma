@@ -6,20 +6,13 @@ using Microsoft.Xna.Framework;
 
 namespace Thermotrauma.Fluids;
 
-/// <summary>An inline valve between two pipe networks. How far open it is scales how easily fluid flows through.</summary>
+/// <summary>An inline valve from fluid_in to fluid_out. How far open it is scales how easily fluid flows through.</summary>
 public partial class FluidValve : ItemComponent, IFluidDevice, IServerSerializable, IClientSerializable
 {
     private readonly FluidPassage passage = new();
 
     [Serialize(20.0f, IsPropertySaveable.No, description: "How easily fluid flows through the fully open valve, in L/s per kPa of pressure difference.")]
     public float FlowConductance { get; set; }
-
-    [Serialize(false, IsPropertySaveable.No, description: "Only lets fluid flow from fluid_in to fluid_out (a check valve).")]
-    public bool OneWay
-    {
-        get => passage.OneWay;
-        set => passage.OneWay = value;
-    }
 
     private float opening = 100.0f;
 
@@ -37,7 +30,7 @@ public partial class FluidValve : ItemComponent, IFluidDevice, IServerSerializab
         }
     }
 
-    /// <summary>L/s from fluid_in to fluid_out. Negative is backwards.</summary>
+    /// <summary>L/s from fluid_in to fluid_out.</summary>
     public float CurrFlow => passage.CurrFlow;
     public double InletPressure => passage.InLinePressure;
     public double OutletPressure => passage.OutLinePressure;
@@ -87,8 +80,8 @@ public partial class FluidValve : ItemComponent, IFluidDevice, IServerSerializab
     public void OnNetworkPressure(Connection port, double pressure, double conductance) => passage.OnNetworkPressure(port, pressure, conductance);
     public double MaxOutflow(Connection port, double targetPressure) => passage.MaxOutflow(port);
     public double MaxInflow(Connection port, double targetPressure) => passage.MaxInflow(port);
-    public FluidMixture Extract(Connection port, double liters) => passage.Extract(port, liters);
-    public void Insert(Connection port, FluidMixture fluid) => passage.Insert(port, fluid);
+    public FluidPacket Extract(Connection port, double liters) => passage.Extract(port, liters);
+    public void Insert(Connection port, FluidPacket fluid, double liters) => passage.Insert(port, fluid, liters);
 
     private const float SyncInterval = 0.25f;
     private bool settingsDirty;

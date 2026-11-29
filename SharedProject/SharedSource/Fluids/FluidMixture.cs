@@ -30,8 +30,11 @@ public class FluidMixture
     /// <summary>Liters, assuming the fluid is condensed.</summary>
     public double GetLiquidVolume(FluidType type) => GetMoles(type) / type.MolesPerLiter;
 
-    /// <summary>Heat capacity of the whole mixture in J/K.</summary>
+    /// <summary>Heat capacity of the whole mixture in J/K (at constant pressure, for gases).</summary>
     public double HeatCapacity => moles.Keys.Sum(type => GetMass(type) * type.SpecificHeat);
+
+    /// <summary>Heat capacity in J/K at constant volume, treating the mixture as an ideal gas.</summary>
+    public double IsochoricHeatCapacity => moles.Sum(kvp => kvp.Value * kvp.Key.MolarIsochoricHeatCapacity);
 
     /// <summary>Adds fluid at the mixture's current temperature.</summary>
     public void Add(FluidType type, double amount)

@@ -7,9 +7,10 @@ using Barotrauma.Networking;
 namespace Thermotrauma.Fluids;
 
 /// <summary>
-/// Holds a mixture of fluids at a single temperature, up to a fixed liquid volume.
-/// Closed, it's sealed. Open, its top is vented to the surroundings: their pressure acts on the fluid, and anything
-/// pushed in beyond capacity spills out.
+/// A tank: a fixed volume of liquid and gas that boil and condense between each other.
+/// Fluid enters through fluid_in at the top and leaves through fluid_out at the bottom (liquid first, then gas).
+/// Closed, it's sealed. Open, its top is vented to the surroundings: their pressure acts on the fluid, gas is
+/// exchanged with them, and liquid pushed in beyond capacity spills out.
 /// </summary>
 public partial class FluidContainer : ItemComponent, IServerSerializable, IClientSerializable, IFluidDevice
 {
@@ -17,13 +18,29 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
 
     public readonly record struct ContainerActionEventData(ContainerAction Action, Identifier Fluid) : IEventData;
 
+    public const string InPort = "fluid_in";
+    public const string OutPort = "fluid_out";
+
     /// <summary>Fraction of capacity added or drained by the debug controls.</summary>
     private const double DebugStep = 0.1;
 
-    private const string ContentsElementName = "Contents";
-    private const string FluidElementName = "Fluid";
+    /// <summary>Fraction of the gas imbalance with the surroundings evened out per second while open.</summary>
+    private const double VentRate = 2.0;
 
-    public FluidMixture Contents { get; } = new();
+    private const string ContentsElementName = "Contents";
+    private const string LegacyFluidElementName = "Fluid";
+
+    private sealed class Tank : FluidVessel
+    {
+        public FluidContainer? Owner;
+        public override double VolumeLiters => Owner?.Capacity ?? 0.0;
+        protected override void OnChanged() => Owner?.OnContentsChanged();
+    }
+
+    // Initialized before the base constructor deserializes properties that forward to it.
+    private readonly Tank contents = new();
+
+    public FluidVessel Contents => contents;
 
     [Serialize(100.0f, IsPropertySaveable.No, description: "Internal volume in liters.")]
     public float Capacity { get; set; }
@@ -31,8 +48,8 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
     [Serialize(94.0f, IsPropertySaveable.Yes, description: "Temperature of the contents in kelvins.")]
     public float Temperature
     {
-        get => Contents.Temperature;
-        set => Contents.Temperature = value;
+        get => contents.Temperature;
+        set => contents.Temperature = value;
     }
 
     [Serialize(10.0f, IsPropertySaveable.No, description: "How easily fluid flows through each fluid port, in L/s per kPa of pressure difference.")]
@@ -54,61 +71,65 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
         {
             if (value == open) { return; }
             open = value;
-            if (open && HullSim.IsAuthority) { Overflow(); }
+            if (open && HullSim.IsAuthority && item != null) { Overflow(); }
             OnContentsChanged();
         }
     }
 
-    /// <summary>Liquid volume of the contents relative to capacity. Treats every fluid as condensed until phase changes are modelled.</summary>
-    public float FillRatio => Capacity <= 0.0f ? 0.0f : (float)(Contents.TotalLiquidVolume / Capacity);
-
-    public double FreeVolume => Math.Max(0.0, Capacity - Contents.TotalLiquidVolume);
+    /// <summary>Liquid volume relative to capacity.</summary>
+    public float FillRatio => Capacity <= 0.0f ? 0.0f : (float)(contents.LiquidVolume / Capacity);
 
     public FluidContainer(Item item, ContentXElement element) : base(item, element)
     {
-        ReadFluids(element, Contents);
+        contents.Owner = this;
+        ReadFluids(element.Element, contents);
+        IsActive = true;
         FluidNetwork.Register(this);
 #if CLIENT
         CreateGUI();
 #endif
     }
 
-    /// <param name="temperature">Temperature of the incoming fluid. Null means the container's own temperature.</param>
+    /// <summary>Adds liquid, up to the free liquid volume.</summary>
     /// <returns>Moles actually added.</returns>
-    public double TryAdd(FluidType type, double moles, float? temperature = null)
+    public double TryAdd(FluidType type, double moles)
     {
-        if (GameMain.NetworkMember is { IsClient: true }) { return 0.0; }
-        double added = Math.Min(moles, FreeVolume * type.MolesPerLiter);
+        if (!HullSim.IsAuthority) { return 0.0; }
+        double free = Math.Max(0.0, Capacity - contents.LiquidVolume);
+        double added = Math.Min(moles, free * type.MolesPerLiter);
         if (added <= 0.0) { return 0.0; }
-        Contents.Add(type, added, temperature ?? Contents.Temperature);
-        OnContentsChanged();
+        var fluid = new FluidMixture { Temperature = contents.Temperature };
+        fluid.Add(type, added);
+        contents.AddToPool(contents.Liquids, fluid);
         return added;
     }
 
-    /// <summary>Answers probe signals on fluid ports so pipe networks can find this container.</summary>
-    public override void ReceiveSignal(Signal signal, Connection connection)
-    {
-        FluidNetwork.OnSignal(this, connection);
-        if (connection.Name == "set_open" && CanToggleOpen && !(GameMain.NetworkMember is { IsClient: true }))
-        {
-            Open = signal.value != "0";
-        }
-    }
-
+    /// <summary>Removes a fluid from both phases, liquid first.</summary>
     /// <returns>Moles actually removed.</returns>
     public double Remove(FluidType type, double moles)
     {
-        if (GameMain.NetworkMember is { IsClient: true }) { return 0.0; }
-        double removed = Contents.Remove(type, moles);
+        if (!HullSim.IsAuthority) { return 0.0; }
+        double removed = contents.Liquids.Remove(type, moles);
+        removed += contents.Gases.Remove(type, moles - removed);
         if (removed > 0.0) { OnContentsChanged(); }
         return removed;
     }
 
     public void Empty()
     {
-        if (GameMain.NetworkMember is { IsClient: true }) { return; }
-        Contents.Clear();
+        if (!HullSim.IsAuthority) { return; }
+        contents.Liquids.Clear();
+        contents.Gases.Clear();
         OnContentsChanged();
+    }
+
+    public override void ReceiveSignal(Signal signal, Connection connection)
+    {
+        FluidNetwork.OnSignal(this, connection);
+        if (connection.Name == "set_open" && CanToggleOpen && HullSim.IsAuthority)
+        {
+            Open = signal.value != "0";
+        }
     }
 
     public void ApplyAction(ContainerAction action, FluidType? type)
@@ -139,28 +160,58 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
     private bool contentsDirty;
     private float syncTimer;
 
-    private void OnContentsChanged()
-    {
-        contentsDirty = true;
-        IsActive = true;
-    }
+    private void OnContentsChanged() => contentsDirty = true;
 
     public override void Update(float deltaTime, Camera cam)
     {
-        syncTimer -= deltaTime;
-        if (!contentsDirty)
+        if (HullSim.IsAuthority)
         {
-            IsActive = false;
-            return;
+            if (open) { ExchangeWithSurroundings(deltaTime); }
+            ExchangeHeat(deltaTime);
+            contents.UpdatePhases(deltaTime);
         }
-        if (syncTimer > 0.0f) { return; }
 
+        syncTimer -= deltaTime;
+        if (!contentsDirty || syncTimer > 0.0f) { return; }
         syncTimer = SyncInterval;
         contentsDirty = false;
 #if SERVER
         item.CreateServerEvent(this);
 #endif
         RefreshGUI();
+    }
+
+    /// <summary>While open, gas flows in or out of the top until it's at the surroundings' pressure.</summary>
+    private void ExchangeWithSurroundings(float deltaTime)
+    {
+        double rate = Math.Min(1.0, deltaTime * VentRate);
+        double target = contents.MolesAtPressure(AmbientPressure);
+        double current = contents.Gases.TotalMoles;
+        if (current > target && current > 0.0)
+        {
+            FluidEnvironment.AddGas(item.CurrentHull, contents.TakeGas((current - target) / current * rate));
+        }
+        else if (current < target && item.CurrentHull is Hull hull)
+        {
+            double available = HullFluids.Get(hull).Gases.TotalMoles;
+            if (available <= 0.0) { return; }
+            double fraction = Math.Min(1.0, (target - current) * rate / available);
+            contents.AddToPool(contents.Gases, FluidEnvironment.TakeGas(hull, fraction));
+        }
+    }
+
+    /// <summary>Heat slowly leaks through the shell to the hull around the tank, or to the sea.</summary>
+    private void ExchangeHeat(float deltaTime)
+    {
+        double conductance = HeatTransfer.TankConductance * HeatTransfer.ShellArea(item);
+        if (item.CurrentHull is Hull hull)
+        {
+            HeatTransfer.Conduct(contents, HullFluids.Get(hull), conductance, deltaTime);
+        }
+        else
+        {
+            HeatTransfer.ConductToSea(contents, conductance, deltaTime);
+        }
     }
 
     partial void RefreshGUI();
@@ -174,13 +225,8 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
     public override XElement Save(XElement parentElement)
     {
         XElement componentElement = base.Save(parentElement);
-        XElement contentsElement = new XElement(ContentsElementName);
-        foreach (var (type, moles) in Contents.Moles)
-        {
-            contentsElement.Add(new XElement(FluidElementName,
-                new XAttribute("identifier", type.Identifier.Value),
-                new XAttribute("moles", moles.ToString("R", CultureInfo.InvariantCulture))));
-        }
+        var contentsElement = new XElement(ContentsElementName);
+        contents.WritePools(contentsElement);
         componentElement.Add(contentsElement);
         return componentElement;
     }
@@ -188,53 +234,51 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
     public override void Load(ContentXElement componentElement, bool usePrefabValues, IdRemap idRemap, bool isItemSwap)
     {
         base.Load(componentElement, usePrefabValues, idRemap, isItemSwap);
-        var contentsElement = componentElement?.GetChildElement(ContentsElementName);
+        XElement? contentsElement = componentElement?.Element.Element(ContentsElementName);
         if (contentsElement == null) { return; }
-        float temperature = Contents.Temperature;
-        Contents.Clear();
-        Contents.Temperature = temperature;
-        ReadFluids(contentsElement, Contents);
+        float temperature = contents.Temperature;
+        contents.Liquids.Clear();
+        contents.Gases.Clear();
+        contents.Temperature = temperature;
+        ReadFluids(contentsElement, contents);
         RefreshGUI();
     }
 
-    /// <summary>Reads &lt;Fluid identifier="..." moles="..."/&gt; children into the mixture.</summary>
-    private void ReadFluids(ContentXElement element, FluidMixture target)
+    /// <summary>
+    /// Reads &lt;Liquid/Gas identifier="..." moles="..."/&gt; children. &lt;Fluid&gt;, from before phases existed,
+    /// counts as liquid; it boils on its own if it shouldn't be.
+    /// </summary>
+    private void ReadFluids(XElement element, FluidVessel target)
     {
-        foreach (var fluidElement in element.GetChildElements(FluidElementName))
+        foreach (XElement fluidElement in element.Elements())
         {
+            string name = fluidElement.Name.LocalName;
+            bool gas = name.Equals(FluidVessel.GasElementName, StringComparison.OrdinalIgnoreCase);
+            if (!gas &&
+                !name.Equals(FluidVessel.LiquidElementName, StringComparison.OrdinalIgnoreCase) &&
+                !name.Equals(LegacyFluidElementName, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
             Identifier identifier = fluidElement.GetAttributeIdentifier("identifier", Identifier.Empty);
             if (!FluidTypes.TryGet(identifier, out FluidType type))
             {
                 Plugin.DebugConsole.ThrowError($"FluidContainer in \"{item.Prefab.Identifier}\": unknown fluid type \"{identifier}\".");
                 continue;
             }
-            target.Add(type, fluidElement.Element.GetAttributeDouble("moles", 0.0));
+            (gas ? target.Gases : target.Liquids).Add(type, fluidElement.GetAttributeDouble("moles", 0.0));
         }
     }
 
     private void WriteState(IWriteMessage msg)
     {
         msg.WriteBoolean(open);
-        msg.WriteSingle(Contents.Temperature);
-        msg.WriteVariableUInt32((uint)Contents.Moles.Count);
-        foreach (var (type, moles) in Contents.Moles)
-        {
-            msg.WriteIdentifier(type.Identifier);
-            msg.WriteDouble(moles);
-        }
+        contents.Write(msg);
     }
 
     private void ReadState(IReadMessage msg)
     {
         open = msg.ReadBoolean();
-        Contents.Clear();
-        Contents.Temperature = msg.ReadSingle();
-        uint count = msg.ReadVariableUInt32();
-        for (int i = 0; i < count; i++)
-        {
-            Identifier identifier = msg.ReadIdentifier();
-            double moles = msg.ReadDouble();
-            if (FluidTypes.TryGet(identifier, out FluidType type)) { Contents.Set(type, moles); }
-        }
+        contents.Read(msg);
     }
 }

@@ -12,7 +12,7 @@ namespace Thermotrauma.Fluids;
 /// </summary>
 public partial class FluidHeater : Powered, IFluidDevice, IServerSerializable, IClientSerializable
 {
-    private readonly FluidPassage passage = new() { OneWay = true };
+    private readonly FluidPassage passage = new();
 
     [Serialize(20.0f, IsPropertySaveable.No, description: "How easily fluid flows through, in L/s per kPa of pressure difference.")]
     public float FlowConductance { get; set; }
@@ -111,19 +111,21 @@ public partial class FluidHeater : Powered, IFluidDevice, IServerSerializable, I
         UpdateNetworking(deltaTime);
     }
 
-    private void Heat(FluidMixture fluid)
+    private void Heat(FluidPacket fluid)
     {
         double capacity = fluid.HeatCapacity;
-        if (capacity > 0.0 && fluid.Temperature < targetTemperature)
+        float temperature = fluid.Temperature;
+        if (capacity > 0.0 && temperature < targetTemperature)
         {
-            double needed = capacity * (targetTemperature - fluid.Temperature);
+            double needed = capacity * (targetTemperature - temperature);
             double used = Math.Min(needed, energyBudget);
             energyNeeded += needed;
             energyUsed += used;
             energyBudget -= used;
-            fluid.Temperature += (float)(used / capacity);
+            temperature += (float)(used / capacity);
         }
-        OutletTemperature = fluid.Temperature;
+        fluid.Temperature = temperature;
+        OutletTemperature = temperature;
     }
 
     public override float GetCurrentPowerConsumption(Connection? connection = null)
@@ -144,8 +146,8 @@ public partial class FluidHeater : Powered, IFluidDevice, IServerSerializable, I
     public void OnNetworkPressure(Connection port, double pressure, double conductance) => passage.OnNetworkPressure(port, pressure, conductance);
     public double MaxOutflow(Connection port, double targetPressure) => passage.MaxOutflow(port);
     public double MaxInflow(Connection port, double targetPressure) => passage.MaxInflow(port);
-    public FluidMixture Extract(Connection port, double liters) => passage.Extract(port, liters);
-    public void Insert(Connection port, FluidMixture fluid) => passage.Insert(port, fluid);
+    public FluidPacket Extract(Connection port, double liters) => passage.Extract(port, liters);
+    public void Insert(Connection port, FluidPacket fluid, double liters) => passage.Insert(port, fluid, liters);
 
     private const float SyncInterval = 0.25f;
     private bool settingsDirty;

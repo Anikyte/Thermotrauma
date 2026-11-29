@@ -26,6 +26,34 @@ public sealed record FluidType(
 {
     /// <summary>Moles of this fluid that occupy the given liquid volume.</summary>
     public double MolesPerLiter => Density * 1000.0 / MolarMass;
+
+    private const double GasConstant = 8.314;
+    private const double ReferencePressure = 101325.0;
+
+    /// <summary>J/(mol·K) at constant pressure. SpecificHeat is treated as the constant-pressure value.</summary>
+    public double MolarHeatCapacity => SpecificHeat * MolarMass;
+
+    /// <summary>J/(mol·K) at constant volume, for the gas phase (ideal gas: Cp - R).</summary>
+    public double MolarIsochoricHeatCapacity => Math.Max(MolarHeatCapacity - GasConstant, MolarHeatCapacity * 0.5);
+
+    /// <summary>
+    /// Vapor pressure in Pa at <paramref name="temperature"/> K, from the Clausius-Clapeyron equation through the
+    /// boiling point at 1 atm. Infinite at or above the critical temperature, where there is no liquid phase.
+    /// </summary>
+    public double VaporPressure(double temperature)
+    {
+        if (temperature >= CriticalTemperature) { return double.PositiveInfinity; }
+        if (temperature <= 0.0) { return 0.0; }
+        return ReferencePressure * Math.Exp(-LatentHeat / GasConstant * (1.0 / temperature - 1.0 / BoilingPoint));
+    }
+
+    /// <summary>Latent heat of vaporization in J/mol at a temperature (Watson correlation), zero at the critical point.</summary>
+    public double LatentHeatAt(double temperature)
+    {
+        if (temperature >= CriticalTemperature) { return 0.0; }
+        if (CriticalTemperature <= BoilingPoint) { return LatentHeat; }
+        return LatentHeat * Math.Pow((CriticalTemperature - temperature) / (CriticalTemperature - BoilingPoint), 0.38);
+    }
 }
 
 /// <summary>

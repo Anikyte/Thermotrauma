@@ -1,20 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Items>
-  <!-- Joins every pipe on its ports into one line: a splitter and a combiner. Plugin code (FluidJunction). -->
-  <Item name="Pipe Junction" identifier="pipejunction" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true">
+  <!-- One fluid_in to several fluid_outs, sharing the flow by pressure. Plugin code (FluidJunction). -->
+  <Item name="Pipe Splitter" identifier="pipesplitter" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true">
     <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.8" sourcerect="640,560,120,82" origin="0.5,0.5" />
     <FluidJunction />
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
-      <input name="fluid_1" displayname="connection.fluid1" />
-      <input name="fluid_2" displayname="connection.fluid2" />
-      <output name="fluid_3" displayname="connection.fluid3" />
-      <output name="fluid_4" displayname="connection.fluid4" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+      <output name="fluid_out_1" displayname="connection.fluidout1" />
+      <output name="fluid_out_2" displayname="connection.fluidout2" />
+      <output name="fluid_out_3" displayname="connection.fluidout3" />
     </ConnectionPanel>
   </Item>
 
-  <!-- Inline valve. Opening scales the flow. Plugin code (FluidValve). -->
+  <!-- Several fluid_ins into one fluid_out. Plugin code (FluidJunction). -->
+  <Item name="Pipe Combiner" identifier="pipecombiner" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true">
+    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.8" sourcerect="640,560,120,82" origin="0.5,0.5" />
+    <FluidJunction />
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_in_1" displayname="connection.fluidin1" />
+      <input name="fluid_in_2" displayname="connection.fluidin2" />
+      <input name="fluid_in_3" displayname="connection.fluidin3" />
+      <output name="fluid_out" displayname="connection.fluidout" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Inline valve, fluid_in to fluid_out. Opening scales the flow. Plugin code (FluidValve). -->
   <Item name="Fluid Valve" identifier="fluidvalve" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true">
     <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,352,128,64" depth="0.7" origin="0.5,0.5" />
     <DecorativeSprite texture="Content/Items/Pump/Pumps2.png" sourcerect="384,384,128,128" depth="0.699" origin="0.5,0.5" />

@@ -30,12 +30,16 @@ public partial class FluidContainer
         };
         new GUITextBlock(new RectTransform(Vector2.One, fillBar.RectTransform), "", textAlignment: Alignment.Center, font: GUIStyle.SmallFont)
         {
-            TextGetter = () => $"{Contents.TotalLiquidVolume:0.#} / {Capacity:0.#} L"
+            TextGetter = () => $"Liquid: {Contents.LiquidVolume:0.#} / {Capacity:0.#} L"
         };
 
         new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.08f), layout.RectTransform), "", font: GUIStyle.SmallFont)
         {
-            TextGetter = () => $"Temperature: {Contents.Temperature:0.#} K    Pressure: {Pressure / 1000.0:0.#} kPa    Mass: {Contents.TotalMass / 1000.0:0.##} kg"
+            TextGetter = () => $"Temperature: {Contents.Temperature:0.#} K    Mass: {(Contents.Liquids.TotalMass + Contents.Gases.TotalMass) / 1000.0:0.##} kg"
+        };
+        new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.08f), layout.RectTransform), "", font: GUIStyle.SmallFont)
+        {
+            TextGetter = () => $"Gas: {HeadspacePressure / 1000.0:0.#} kPa    Bottom: {Pressure / 1000.0:0.#} kPa"
         };
 
         if (CanToggleOpen)
@@ -111,23 +115,32 @@ public partial class FluidContainer
     {
         if (fillBar != null)
         {
-            Color color = Contents.Color;
+            Color color = Contents.Liquids.Color;
             fillBar.Color = new Color(color.R, color.G, color.B, (byte)255);
         }
 
         if (contentsList == null) { return; }
         contentsList.ClearChildren();
         int rowHeight = GUI.IntScale(24);
-        foreach (var (type, moles) in Contents.Moles.OrderBy(kvp => kvp.Key.Name))
+        AddRows(contentsList, Contents.Liquids, "liquid", rowHeight);
+        AddRows(contentsList, Contents.Gases, "gas", rowHeight);
+    }
+
+    private void AddRows(GUIListBox list, FluidMixture pool, string phase, int rowHeight)
+    {
+        bool gas = pool == Contents.Gases;
+        foreach (var (type, moles) in pool.Moles.OrderBy(kvp => kvp.Key.Name))
         {
-            var row = new GUILayoutGroup(new RectTransform(new Point(contentsList.Content.Rect.Width, rowHeight), contentsList.Content.RectTransform), isHorizontal: true)
+            var row = new GUILayoutGroup(new RectTransform(new Point(list.Content.Rect.Width, rowHeight), list.Content.RectTransform), isHorizontal: true)
             {
                 CanBeFocused = false
             };
-            new GUITextBlock(new RectTransform(new Vector2(0.35f, 1.0f), row.RectTransform), type.Name,
+            new GUITextBlock(new RectTransform(new Vector2(0.4f, 1.0f), row.RectTransform), $"{type.Name} ({phase})",
                 textColor: new Color(type.Color.R, type.Color.G, type.Color.B, (byte)255), font: GUIStyle.SmallFont);
-            new GUITextBlock(new RectTransform(new Vector2(0.65f, 1.0f), row.RectTransform),
-                $"{moles:0.#} mol   {Contents.GetMass(type) / 1000.0:0.##} kg   {Contents.GetLiquidVolume(type):0.##} L",
+            string amount = gas
+                ? $"{moles:0.#} mol   {pool.GetMass(type) / 1000.0:0.##} kg   {Contents.PartialPressure(moles) / 1000.0:0.#} kPa"
+                : $"{moles:0.#} mol   {pool.GetMass(type) / 1000.0:0.##} kg   {pool.GetLiquidVolume(type):0.##} L";
+            new GUITextBlock(new RectTransform(new Vector2(0.6f, 1.0f), row.RectTransform), amount,
                 textAlignment: Alignment.CenterRight, font: GUIStyle.SmallFont);
         }
     }

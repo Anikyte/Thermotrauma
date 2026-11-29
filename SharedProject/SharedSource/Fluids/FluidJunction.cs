@@ -4,8 +4,9 @@ using Barotrauma.Items.Components;
 namespace Thermotrauma.Fluids;
 
 /// <summary>
-/// Joins every pipe on its fluid ports into one network, so it works as both a splitter and a combiner.
-/// It holds no fluid and has no pressure of its own.
+/// Joins every pipe on its fluid ports into one network: a splitter (one fluid_in, several fluid_outs) or a
+/// combiner (several fluid_ins, one fluid_out). It holds no fluid and has no pressure of its own; since pipes always
+/// run from outputs to inputs, fluid can only pass through it from its inputs to its outputs.
 /// </summary>
 public class FluidJunction : ItemComponent, IFluidDevice
 {
@@ -34,6 +35,6 @@ public class FluidJunction : ItemComponent, IFluidDevice
 
     public double MaxOutflow(Connection port, double targetPressure) => 0.0;
     public double MaxInflow(Connection port, double targetPressure) => 0.0;
-    public FluidMixture Extract(Connection port, double liters) => new();
-    public void Insert(Connection port, FluidMixture fluid) { }
+    public FluidPacket Extract(Connection port, double liters) => new();
+    public void Insert(Connection port, FluidPacket fluid, double liters) { }
 }

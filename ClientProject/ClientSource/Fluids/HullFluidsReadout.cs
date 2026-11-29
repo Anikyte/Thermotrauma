@@ -40,7 +40,7 @@ public static class HullFluidsReadout
         result.Add(("Gas:", Color.LightGreen));
         foreach (var (type, moles) in fluids.Gases.Moles.OrderByDescending(kvp => kvp.Value))
         {
-            result.Add(($"   {type.Name}: {moles / gas * 100.0:0.#}%", Color.LightGreen));
+            result.Add(($"   {type.Name}: {moles / gas * 100.0:0.#}% ({fluids.PartialPressure(moles) / 1000.0:0.#} kPa)", Color.LightGreen));
         }
         return result;
     }

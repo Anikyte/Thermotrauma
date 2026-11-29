@@ -1,0 +1,23 @@
+Fluids exist in three places: inside items, inside rooms, and in the sea. Pipes move fluid between items, from high pressure to low.
+
+Fluids and mixtures. Each fluid type has fixed properties such as density, molar mass and specific heat. Any amount of fluid is a mixture: moles of each type at one temperature. When mixtures combine, the temperature blends by heat capacity.
+
+Rooms. Each room has a liquid pool and a gas pool that share one temperature. Vanilla water level and oxygen stay in step with them, so drowning, breathing and flooding still work. Gas pressure comes from the ideal gas law. Below the surface you add the weight of the liquid above. Water that floods in from outside counts as methane at 94 K. Air escapes through hull breaches until the room is down to sea pressure.
+
+The sea. Sea pressure is Titan's surface pressure (146.7 kPa) plus the weight of the methane above, using Titan's gravity. It's an unlimited source and sink at 94 K.
+
+Pipes. Pipes are vanilla wires tagged as pipes, and they only connect to fluid ports. Pipes hold no fluid. Every frame, each connected set of ports is found and settled as one line:
+- Each open port has a pressure and a conductance, which is how easily fluid flows through it.
+- The line settles at one shared pressure, tres weighted by conductance.
+- Ports above that pressure push fluid out and ports below it take fluid in. Flow is proportional to conductance tithe pressure difference.
+- A port that can't flow the way it's being pushed drops out, for example an empty tank asked to give or a one-way port.
+- No port may overshoot the shared pressure in one step, which keeps full tanks stable.
+
+Devices.
+- Tanks: pressure at the ports is the weighted tank resists hard once full. An open tankalso feels the room's pressure on top, and anything overfilled spills into the room.
+- Intakes and outlets: a port at the pressurspot, scaled by a valve. An intake only draws liquid that's above it.
+- Pumps: suck at 0 kPa on the inlet and pushus the head you set. Speed, power andcondition cap the flow.                                                                                              - Junctions: merge all their pipes into one
+- Valves and heaters: connect two separate lines. Each side treats the device as sitting at the other side's pressure,   and fluid passes through a small internal onductance by how far open they are. Heaters warm fluid as it passes, up to their power limit.                                                                   
+Multiplayer. The server runs everything. Clients get synced room contents, tank contents and device readouts, and send settings changes back to the server.
+
+Not done yet. Phase changes, gases in tanks res.

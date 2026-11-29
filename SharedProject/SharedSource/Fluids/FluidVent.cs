@@ -9,16 +9,11 @@ namespace Thermotrauma.Fluids;
 /// <summary>
 /// Opens a pipe network to its surroundings: the hull it's in, or the sea if it's outside.
 /// Its port sits at the surroundings' pressure at the vent's height. A valve sets how far open it is,
-/// which scales its conductance. Only moves liquid for now, so an intake only draws liquid above it.
+/// which scales its conductance. With a fluid_out port it's an intake: it draws the liquid above it, then the
+/// hull's gas. With a fluid_in port it's an outlet: whatever arrives goes into the hull, or is lost to the sea.
 /// </summary>
 public partial class FluidVent : ItemComponent, IFluidDevice, IServerSerializable, IClientSerializable
 {
-    [Serialize(true, IsPropertySaveable.No, description: "Can fluid flow from the surroundings into the pipe?")]
-    public bool AllowIntake { get; set; }
-
-    [Serialize(true, IsPropertySaveable.No, description: "Can fluid flow from the pipe into the surroundings?")]
-    public bool AllowDischarge { get; set; }
-
     [Serialize(2.0f, IsPropertySaveable.No, description: "How easily fluid flows through the fully open vent, in L/s per kPa of pressure difference.")]
     public float FlowConductance { get; set; }
 
@@ -88,27 +83,25 @@ public partial class FluidVent : ItemComponent, IFluidDevice, IServerSerializabl
     {
         pressure = Pressure;
         conductance = FlowConductance * FluidNetwork.PerKilopascal * opening / 100.0;
-        return (AllowIntake || AllowDischarge) && opening > 0.0f;
+        return opening > 0.0f;
     }
 
-    // The surroundings are far larger than any pipe flow, so their pressure is treated as fixed.
     public double MaxOutflow(Connection port, double targetPressure)
-        => AllowIntake ? FluidEnvironment.AvailableLiquid(item.CurrentHull, Height) : 0.0;
+        => FluidEnvironment.AvailableVolume(item.CurrentHull, Height, targetPressure);
 
     public double MaxInflow(Connection port, double targetPressure)
-        => AllowDischarge ? FluidEnvironment.FreeVolume(item.CurrentHull) : 0.0;
+        => FluidEnvironment.FreeVolume(item.CurrentHull);
 
-    public FluidMixture Extract(Connection port, double liters)
+    public FluidPacket Extract(Connection port, double liters)
     {
-        FluidMixture taken = FluidEnvironment.TakeLiquid(item.CurrentHull, liters);
-        movedLastFrame += taken.TotalLiquidVolume;
-        return taken;
+        movedLastFrame += liters;
+        return FluidEnvironment.Take(item.CurrentHull, Height, liters);
     }
 
-    public void Insert(Connection port, FluidMixture fluid)
+    public void Insert(Connection port, FluidPacket fluid, double liters)
     {
-        movedLastFrame -= fluid.TotalLiquidVolume;
-        FluidEnvironment.AddLiquid(item.CurrentHull, fluid);
+        movedLastFrame -= liters;
+        FluidEnvironment.Add(item.CurrentHull, fluid);
     }
 
     private const float SyncInterval = 0.25f;

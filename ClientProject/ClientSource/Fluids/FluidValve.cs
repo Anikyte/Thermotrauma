@@ -45,12 +45,7 @@ public partial class FluidValve
         };
         new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.15f), layout.RectTransform), "", font: GUIStyle.SmallFont)
         {
-            TextGetter = () => CurrFlow switch
-            {
-                > 0.0f => $"Flow: {CurrFlow:0.#} L/s forward",
-                < 0.0f => $"Flow: {-CurrFlow:0.#} L/s backward",
-                _ => "Flow: none"
-            }
+            TextGetter = () => CurrFlow > 0.0f ? $"Flow: {CurrFlow:0.#} L/s" : "Flow: none"
         };
     }
 

@@ -19,6 +19,7 @@ public static class HullUpdatePatch
         HullFluids fluids = HullFluids.Get(__instance);
         fluids.Reconcile();
         fluids.VentToSea(deltaTime);
+        fluids.UpdatePhases(deltaTime, writeBack: true);
 #if SERVER
         fluids.UpdateNetworking(deltaTime);
 #endif
@@ -70,7 +71,8 @@ public static class GapWaterPatch
 }
 
 /// <summary>
-/// Replaces vanilla oxygen spreading with pressure-driven flow of the whole gas mixture.
+/// Replaces vanilla oxygen spreading with gas flow through the gap: pressure-driven flow of the whole mixture, plus
+/// mixing, where both sides swap some of their gas so composition and temperature even out.
 /// Vanilla oxygen in both hulls is updated from the result.
 /// </summary>
 [HarmonyPatch(typeof(Gap), "UpdateOxygen")]
@@ -78,6 +80,9 @@ public static class GapGasPatch
 {
     /// <summary>Fraction of the pressure difference evened out per second through a fully open gap.</summary>
     public const float GasFlowRate = 2.0f;
+
+    /// <summary>Fraction of the smaller side's gas swapped per second through a fully open gap.</summary>
+    public const float GasMixRate = 0.25f;
 
     public static bool Prefix(Gap __instance, Hull hull1, Hull hull2, float deltaTime)
     {
@@ -112,6 +117,18 @@ public static class GapGasPatch
         else if (move < 0.0)
         {
             a.AddToPool(a.Gases, b.TakeGas(-move / n2));
+        }
+
+        // Mixing: equal amounts each way, so pressure holds while composition and temperature even out.
+        n1 = a.Gases.TotalMoles;
+        n2 = b.Gases.TotalMoles;
+        double swap = Math.Min(n1, n2) * Math.Min(0.5, __instance.Open * GasMixRate * deltaTime);
+        if (swap > 0.0)
+        {
+            FluidMixture fromA = a.TakeGas(swap / n1);
+            FluidMixture fromB = b.TakeGas(swap / n2);
+            b.AddToPool(b.Gases, fromA);
+            a.AddToPool(a.Gases, fromB);
         }
 
         a.WriteOxygen();
