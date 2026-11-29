@@ -8,12 +8,18 @@ A reasonably skilled and serious crew can easily blitz through 90% of the campai
 * Fluid dynamics and thermodynamics (underway)
 * * Fluid containers (done)
 * * * Definable fluid types (partially done)
+* * * * Composition measurement signal item
 * * Plumbing system (partially done)
 * * * Pipes based on the wiring system (done)
+* * * Pipe node failure points
 * * Fluids in hulls (done)
+* * 
 * * Phase transitions
-* * * Temperature
-* * * Pressure
+* * * Temperature/pressure (done)
+* * * * Temp/pressure interactions
+* * * * Temp/pressure signal components
+* * * * Heat exchangers
+* * * Solids
 * Item dynamics
 * * New manufacturing pipelines
 * * Pneumatic tubes

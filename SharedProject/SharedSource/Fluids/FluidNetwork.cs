@@ -30,6 +30,9 @@ public interface IFluidDevice
     /// open ports on the network and their total conductance (L/s per Pa).
     /// </summary>
     void OnNetworkPressure(Connection port, double pressure, double conductance) { }
+
+    /// <summary>Other ports of this device that are part of the same network as <paramref name="port"/> (e.g. a pipe junction).</summary>
+    IEnumerable<Connection> LinkedPorts(Connection port) => Enumerable.Empty<Connection>();
 }
 
 /// <summary>
@@ -140,6 +143,10 @@ public static class FluidNetwork
             finally
             {
                 probeResults = null;
+            }
+            foreach (Connection linked in d.LinkedPorts(port))
+            {
+                found.Add((d, linked));
             }
             foreach (var entry in found)
             {

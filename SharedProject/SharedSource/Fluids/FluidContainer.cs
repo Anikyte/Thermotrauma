@@ -8,12 +8,14 @@ namespace Thermotrauma.Fluids;
 
 /// <summary>
 /// Holds a mixture of fluids at a single temperature, up to a fixed liquid volume.
+/// Closed, it's sealed. Open, its top is vented to the surroundings: their pressure acts on the fluid, and anything
+/// pushed in beyond capacity spills out.
 /// </summary>
 public partial class FluidContainer : ItemComponent, IServerSerializable, IClientSerializable, IFluidDevice
 {
-    public enum DebugAction : byte { Add, Drain, Empty }
+    public enum ContainerAction : byte { Add, Drain, Empty, Open, Close }
 
-    public readonly record struct DebugActionEventData(DebugAction Action, Identifier Fluid) : IEventData;
+    public readonly record struct ContainerActionEventData(ContainerAction Action, Identifier Fluid) : IEventData;
 
     /// <summary>Fraction of capacity added or drained by the debug controls.</summary>
     private const double DebugStep = 0.1;
@@ -35,6 +37,27 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
 
     [Serialize(10.0f, IsPropertySaveable.No, description: "How easily fluid flows through each fluid port, in L/s per kPa of pressure difference.")]
     public float FlowConductance { get; set; }
+
+    [Serialize(false, IsPropertySaveable.No, description: "Show the add/drain/empty test controls.")]
+    public bool DebugControls { get; set; }
+
+    [Serialize(false, IsPropertySaveable.No, description: "Can players switch the container between open and closed?")]
+    public bool CanToggleOpen { get; set; }
+
+    private bool open;
+
+    [Serialize(false, IsPropertySaveable.Yes, description: "Is the top vented to the surroundings?"), Editable]
+    public bool Open
+    {
+        get => open;
+        set
+        {
+            if (value == open) { return; }
+            open = value;
+            if (open && HullSim.IsAuthority) { Overflow(); }
+            OnContentsChanged();
+        }
+    }
 
     /// <summary>Liquid volume of the contents relative to capacity. Treats every fluid as condensed until phase changes are modelled.</summary>
     public float FillRatio => Capacity <= 0.0f ? 0.0f : (float)(Contents.TotalLiquidVolume / Capacity);
@@ -63,7 +86,14 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
     }
 
     /// <summary>Answers probe signals on fluid ports so pipe networks can find this container.</summary>
-    public override void ReceiveSignal(Signal signal, Connection connection) => FluidNetwork.OnSignal(this, connection);
+    public override void ReceiveSignal(Signal signal, Connection connection)
+    {
+        FluidNetwork.OnSignal(this, connection);
+        if (connection.Name == "set_open" && CanToggleOpen && !(GameMain.NetworkMember is { IsClient: true }))
+        {
+            Open = signal.value != "0";
+        }
+    }
 
     /// <returns>Moles actually removed.</returns>
     public double Remove(FluidType type, double moles)
@@ -81,19 +111,25 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
         OnContentsChanged();
     }
 
-    public void ApplyDebugAction(DebugAction action, FluidType? type)
+    public void ApplyAction(ContainerAction action, FluidType? type)
     {
         double step = Capacity * DebugStep;
         switch (action)
         {
-            case DebugAction.Add when type != null:
+            case ContainerAction.Add when type != null && DebugControls:
                 TryAdd(type, step * type.MolesPerLiter);
                 break;
-            case DebugAction.Drain when type != null:
+            case ContainerAction.Drain when type != null && DebugControls:
                 Remove(type, step * type.MolesPerLiter);
                 break;
-            case DebugAction.Empty:
+            case ContainerAction.Empty when DebugControls:
                 Empty();
+                break;
+            case ContainerAction.Open when CanToggleOpen:
+                Open = true;
+                break;
+            case ContainerAction.Close when CanToggleOpen:
+                Open = false;
                 break;
         }
     }
@@ -178,6 +214,7 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
 
     private void WriteState(IWriteMessage msg)
     {
+        msg.WriteBoolean(open);
         msg.WriteSingle(Contents.Temperature);
         msg.WriteVariableUInt32((uint)Contents.Moles.Count);
         foreach (var (type, moles) in Contents.Moles)
@@ -189,6 +226,7 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
 
     private void ReadState(IReadMessage msg)
     {
+        open = msg.ReadBoolean();
         Contents.Clear();
         Contents.Temperature = msg.ReadSingle();
         uint count = msg.ReadVariableUInt32();

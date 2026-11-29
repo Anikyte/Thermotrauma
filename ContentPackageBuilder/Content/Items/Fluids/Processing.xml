@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!-- Joins every pipe on its ports into one line: a splitter and a combiner. Plugin code (FluidJunction). -->
+  <Item name="Pipe Junction" identifier="pipejunction" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true">
+    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.8" sourcerect="640,560,120,82" origin="0.5,0.5" />
+    <FluidJunction />
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_1" displayname="connection.fluid1" />
+      <input name="fluid_2" displayname="connection.fluid2" />
+      <output name="fluid_3" displayname="connection.fluid3" />
+      <output name="fluid_4" displayname="connection.fluid4" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Inline valve. Opening scales the flow. Plugin code (FluidValve). -->
+  <Item name="Fluid Valve" identifier="fluidvalve" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true">
+    <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,352,128,64" depth="0.7" origin="0.5,0.5" />
+    <DecorativeSprite texture="Content/Items/Pump/Pumps2.png" sourcerect="384,384,128,128" depth="0.699" origin="0.5,0.5" />
+    <FluidValve flowconductance="20" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.2,0.2" minsize="360,220" anchor="Center" style="ItemUI" />
+    </FluidValve>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+      <input name="set_flow" displayname="connection.setflow" />
+      <input name="toggle" displayname="connection.togglestate" />
+      <output name="fluid_out" displayname="connection.fluidout" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Inline heater: fluid_in to fluid_out, heated to a target temperature. Plugin code (FluidHeater). -->
+  <Item name="Fluid Heater" identifier="fluidheater" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="255,190,160,255">
+    <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,262,132,72" depth="0.8" origin="0.5,0.5" />
+    <FluidHeater flowconductance="20" powerconsumption="1000" minvoltage="0.3" maxtemperature="600" targettemperature="300" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.22,0.22" minsize="380,240" anchor="Center" style="ItemUI" />
+    </FluidHeater>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <input name="set_temperature" displayname="connection.settemperature" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+      <output name="fluid_out" displayname="connection.fluidout" />
+    </ConnectionPanel>
+  </Item>
+</Items>

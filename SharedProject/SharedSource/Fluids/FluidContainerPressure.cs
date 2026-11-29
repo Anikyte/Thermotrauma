@@ -4,9 +4,9 @@ using Barotrauma.Items.Components;
 namespace Thermotrauma.Fluids;
 
 /// <summary>
-/// A sealed, rigid container. Until phase changes exist, the space above the liquid holds no gas, so the pressure
-/// at its ports is the weight of the liquid, and once full it climbs steeply as liquid is forced in.
-/// Ports are at the bottom.
+/// Ports are at the bottom. Closed, the container is sealed and rigid: until phase changes exist, the space above the
+/// liquid holds no gas, so the pressure at the ports is the weight of the liquid, and once full it climbs steeply as
+/// liquid is forced in. Open, the surroundings' pressure at the top is added, and liquid beyond capacity spills out.
 /// </summary>
 public partial class FluidContainer
 {
@@ -29,21 +29,37 @@ public partial class FluidContainer
     /// <summary>Pressure at the bottom when exactly full.</summary>
     private double FullPressure => Density * FluidEnvironment.Gravity * item.Rect.Height * Physics.DisplayToRealWorldRatio;
 
+    /// <summary>Pressure on top of the liquid: the surroundings' if open, none if closed.</summary>
+    private double HeadspacePressure => Open ? FluidEnvironment.PressureAt(item.CurrentHull, item.WorldRect.Y) : 0.0;
+
     private double PressureAtVolume(double liters)
     {
         if (Capacity <= 0.0f) { return 0.0; }
-        return liters <= Capacity
-            ? FullPressure * liters / Capacity
+        double headspace = HeadspacePressure;
+        if (liters <= Capacity) { return headspace + FullPressure * liters / Capacity; }
+        return Open
+            ? headspace + FullPressure
             : FullPressure + BulkModulus * (liters - Capacity) / Capacity;
     }
 
     private double VolumeAtPressure(double pressure)
     {
         double full = FullPressure;
+        pressure -= HeadspacePressure;
         if (pressure <= 0.0) { return 0.0; }
-        return pressure <= full && full > 0.0
-            ? Capacity * pressure / full
+        if (pressure <= full && full > 0.0) { return Capacity * pressure / full; }
+        // An open container overflows into its surroundings instead of pressurizing.
+        return Open
+            ? Capacity + FluidEnvironment.FreeVolume(item.CurrentHull)
             : Capacity + Capacity * (pressure - full) / BulkModulus;
+    }
+
+    /// <summary>Spills whatever is beyond capacity into the surroundings.</summary>
+    private void Overflow()
+    {
+        double excess = Contents.TotalLiquidVolume - Capacity;
+        if (!Open || excess <= 0.0) { return; }
+        FluidEnvironment.AddLiquid(item.CurrentHull, Contents.ExtractVolume(excess));
     }
 
     public bool TryGetPort(Connection port, out double pressure, out double conductance)
@@ -69,6 +85,7 @@ public partial class FluidContainer
     public void Insert(Connection port, FluidMixture fluid)
     {
         Contents.Merge(fluid);
+        Overflow();
         OnContentsChanged();
     }
 }

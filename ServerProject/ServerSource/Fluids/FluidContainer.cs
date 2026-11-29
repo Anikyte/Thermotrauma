@@ -12,12 +12,12 @@ public partial class FluidContainer
 
     public void ServerEventRead(IReadMessage msg, Client c)
     {
-        var action = (DebugAction)msg.ReadByte();
+        var action = (ContainerAction)msg.ReadByte();
         Identifier fluid = msg.ReadIdentifier();
 
         if (item.CanClientAccess(c))
         {
-            ApplyDebugAction(action, FluidTypes.Get(fluid));
+            ApplyAction(action, FluidTypes.Get(fluid));
         }
 
         // Always resync so a rejected client is corrected.

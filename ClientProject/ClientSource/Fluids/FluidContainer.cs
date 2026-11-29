@@ -38,48 +38,72 @@ public partial class FluidContainer
             TextGetter = () => $"Temperature: {Contents.Temperature:0.#} K    Pressure: {Pressure / 1000.0:0.#} kPa    Mass: {Contents.TotalMass / 1000.0:0.##} kg"
         };
 
+        if (CanToggleOpen)
+        {
+            var modeRow = new GUILayoutGroup(new RectTransform(new Vector2(1.0f, 0.1f), layout.RectTransform), isHorizontal: true)
+            {
+                Stretch = true,
+                RelativeSpacing = 0.02f
+            };
+            new GUITextBlock(new RectTransform(new Vector2(0.6f, 1.0f), modeRow.RectTransform), "", font: GUIStyle.SubHeadingFont)
+            {
+                TextGetter = () => Open ? "Mode: Open" : "Mode: Closed"
+            };
+            new GUIButton(new RectTransform(new Vector2(0.4f, 1.0f), modeRow.RectTransform), "Open / Close")
+            {
+                OnClicked = (_, _) =>
+                {
+                    RequestAction(Open ? ContainerAction.Close : ContainerAction.Open, null);
+                    return true;
+                }
+            };
+        }
+
         contentsList = new GUIListBox(new RectTransform(new Vector2(1.0f, 0.5f), layout.RectTransform));
 
-        var controls = new GUILayoutGroup(new RectTransform(new Vector2(1.0f, 0.12f), layout.RectTransform), isHorizontal: true)
+        if (DebugControls)
         {
-            Stretch = true,
-            RelativeSpacing = 0.02f
-        };
-        fluidDropDown = new GUIDropDown(new RectTransform(new Vector2(0.4f, 1.0f), controls.RectTransform), elementCount: FluidTypes.All.Count);
-        foreach (FluidType type in FluidTypes.All)
-        {
-            fluidDropDown.AddItem(type.Name, type);
-        }
-        fluidDropDown.Select(0);
+            var controls = new GUILayoutGroup(new RectTransform(new Vector2(1.0f, 0.12f), layout.RectTransform), isHorizontal: true)
+            {
+                Stretch = true,
+                RelativeSpacing = 0.02f
+            };
+            fluidDropDown = new GUIDropDown(new RectTransform(new Vector2(0.4f, 1.0f), controls.RectTransform), elementCount: FluidTypes.All.Count);
+            foreach (FluidType type in FluidTypes.All)
+            {
+                fluidDropDown.AddItem(type.Name, type);
+            }
+            fluidDropDown.Select(0);
 
-        AddDebugButton(controls, "Add", DebugAction.Add);
-        AddDebugButton(controls, "Drain", DebugAction.Drain);
-        AddDebugButton(controls, "Empty", DebugAction.Empty);
+            AddDebugButton(controls, "Add", ContainerAction.Add);
+            AddDebugButton(controls, "Drain", ContainerAction.Drain);
+            AddDebugButton(controls, "Empty", ContainerAction.Empty);
+        }
 
         RefreshGUI();
     }
 
-    private void AddDebugButton(GUILayoutGroup parent, string text, DebugAction action)
+    private void AddDebugButton(GUILayoutGroup parent, string text, ContainerAction action)
     {
         new GUIButton(new RectTransform(new Vector2(0.2f, 1.0f), parent.RectTransform), text)
         {
             OnClicked = (_, _) =>
             {
-                RequestDebugAction(action, fluidDropDown?.SelectedData as FluidType);
+                RequestAction(action, fluidDropDown?.SelectedData as FluidType);
                 return true;
             }
         };
     }
 
-    private void RequestDebugAction(DebugAction action, FluidType? type)
+    private void RequestAction(ContainerAction action, FluidType? type)
     {
         if (GameMain.Client != null)
         {
-            item.CreateClientEvent(this, new DebugActionEventData(action, type?.Identifier ?? Identifier.Empty));
+            item.CreateClientEvent(this, new ContainerActionEventData(action, type?.Identifier ?? Identifier.Empty));
         }
         else
         {
-            ApplyDebugAction(action, type);
+            ApplyAction(action, type);
         }
     }
 
@@ -115,14 +139,14 @@ public partial class FluidContainer
     }
 
     public override bool ValidateEventData(NetEntityEvent.IData data)
-        => TryExtractEventData<DebugActionEventData>(data, out _);
+        => TryExtractEventData<ContainerActionEventData>(data, out _);
 
     public void ClientEventWrite(IWriteMessage msg, NetEntityEvent.IData? extraData = null)
     {
-        if (!TryExtractEventData(extraData, out DebugActionEventData data))
+        if (!TryExtractEventData(extraData, out ContainerActionEventData data))
         {
             // No-op on the server: Add without a fluid type does nothing.
-            data = new DebugActionEventData(DebugAction.Add, Identifier.Empty);
+            data = new ContainerActionEventData(ContainerAction.Add, Identifier.Empty);
         }
         msg.WriteByte((byte)data.Action);
         msg.WriteIdentifier(data.Fluid);

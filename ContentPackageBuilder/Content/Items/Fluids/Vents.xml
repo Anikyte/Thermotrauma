@@ -3,7 +3,7 @@
   <!-- Open a pipe to the hull it's in, or to the sea if placed outside. -->
   <Item name="Fluid Intake" identifier="fluidintake" tags="fluidvent" category="Machine" scale="0.5" linkable="false">
     <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,322,143,143" />
-    <FluidVent allowintake="true" allowdischarge="false" flowconductance="2" canbeselected="true" msg="ItemMsgInteractSelect">
+    <FluidVent allowintake="true" allowdischarge="false" flowconductance="20" canbeselected="true" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.2,0.2" minsize="360,220" anchor="Center" style="ItemUI" />
     </FluidVent>
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
@@ -15,7 +15,7 @@
   </Item>
   <Item name="Fluid Outlet" identifier="fluidoutlet" tags="fluidvent" category="Machine" scale="0.5" linkable="false">
     <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,16,143,143" />
-    <FluidVent allowintake="false" allowdischarge="true" flowconductance="2" canbeselected="true" msg="ItemMsgInteractSelect">
+    <FluidVent allowintake="false" allowdischarge="true" flowconductance="20" canbeselected="true" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.2,0.2" minsize="360,220" anchor="Center" style="ItemUI" />
     </FluidVent>
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
