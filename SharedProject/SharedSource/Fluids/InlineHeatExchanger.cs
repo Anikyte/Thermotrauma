@@ -6,25 +6,21 @@ using Microsoft.Xna.Framework;
 namespace Thermotrauma.Fluids;
 
 /// <summary>
-/// Two separate lines, fluid_in_1 to fluid_out_1 and fluid_in_2 to fluid_out_2, passing through a shared metal
-/// core. Fluid in each line moves Proportion of the way toward the core's temperature, so with equal flows at 100%
-/// both lines leave at their average temperature. The fluids never mix. set_proportion sets it by signal.
+/// Two separate lines, fluid_in_1 to fluid_out_1 and fluid_in_2 to fluid_out_2. Each frame, the fluid that came
+/// through both lines exchanges heat as if mixed: at 100% Proportion both leave at the temperature they'd mix to,
+/// at 50% halfway there. The fluids themselves never mix. set_proportion sets it by signal.
 /// </summary>
-public class FluidHeatExchanger : ItemComponent, IFluidDevice
+public class InlineHeatExchanger : ItemComponent, IFluidDevice
 {
-    private readonly FluidPassage first = new("fluid_in_1", "fluid_out_1");
-    private readonly FluidPassage second = new("fluid_in_2", "fluid_out_2");
-    private readonly ThermalMass core = new();
+    private readonly FluidPassage first = new("fluid_in_1", "fluid_out_1", holds: true);
+    private readonly FluidPassage second = new("fluid_in_2", "fluid_out_2", holds: true);
 
     [Serialize(20.0f, IsPropertySaveable.No, description: "How easily fluid flows through each line, in L/s per kPa of pressure difference.")]
     public float FlowConductance { get; set; }
 
-    [Serialize(20000.0f, IsPropertySaveable.No, description: "Heat capacity of the core, J/K.")]
-    public float CoreHeatCapacity { get; set; }
-
     private float proportion = 80.0f;
 
-    [Serialize(80.0f, IsPropertySaveable.Yes, description: "How far fluid in each line moves toward the core's temperature, 0-100%.", alwaysUseInstanceValues: true),
+    [Serialize(80.0f, IsPropertySaveable.Yes, description: "How far each line moves toward the temperature the two would mix to, 0-100%.", alwaysUseInstanceValues: true),
         InGameEditable(MinValueFloat = 0.0f, MaxValueFloat = 100.0f)]
     public float Proportion
     {
@@ -32,10 +28,9 @@ public class FluidHeatExchanger : ItemComponent, IFluidDevice
         set => proportion = MathHelper.Clamp(value, 0.0f, 100.0f);
     }
 
-    public FluidHeatExchanger(Item item, ContentXElement element) : base(item, element)
+    public InlineHeatExchanger(Item item, ContentXElement element) : base(item, element)
     {
         IsActive = true;
-        first.OnEnter = second.OnEnter = fluid => core.Exchange(fluid, proportion / 100.0f);
         FluidNetwork.Register(this);
     }
 
@@ -57,11 +52,23 @@ public class FluidHeatExchanger : ItemComponent, IFluidDevice
 
     public override void Update(float deltaTime, Camera cam)
     {
-        core.HeatCapacity = CoreHeatCapacity;
         double conductance = FlowConductance * FluidNetwork.PerKilopascal;
         first.Conductance = second.Conductance = conductance;
         first.Update(deltaTime);
         second.Update(deltaTime);
+        if (!HullSim.IsAuthority) { return; }
+
+        // What came in through each line since the last frame.
+        FluidPacket a = first.Held, b = second.Held;
+        double ca = a.HeatCapacity, cb = b.HeatCapacity;
+        if (ca > 0.0 && cb > 0.0)
+        {
+            double heat = proportion / 100.0 * (b.Temperature - a.Temperature) * ca * cb / (ca + cb);
+            a.AddHeat(heat);
+            b.AddHeat(-heat);
+        }
+        first.Release();
+        second.Release();
     }
 
     private FluidPassage? PassageFor(Connection port)

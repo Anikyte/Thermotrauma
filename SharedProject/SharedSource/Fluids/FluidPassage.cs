@@ -19,10 +19,17 @@ public sealed class FluidPassage
 
     public readonly string InPort, OutPort;
 
-    public FluidPassage(string inPort = DefaultInPort, string outPort = DefaultOutPort)
+    /// <summary>
+    /// If set, fluid that enters is held until <see cref="Release"/> before it can leave, so the device can work on
+    /// everything that came in during a frame at once.
+    /// </summary>
+    public readonly bool Holds;
+
+    public FluidPassage(string inPort = DefaultInPort, string outPort = DefaultOutPort, bool holds = false)
     {
         InPort = inPort;
         OutPort = outPort;
+        Holds = holds;
     }
 
     /// <summary>Called on fluid as it enters the chamber, before it's stored.</summary>
@@ -45,6 +52,13 @@ public sealed class FluidPassage
     private double lastDeltaTime = 1.0 / 60.0;
 
     private readonly FluidChamber chamber = new();
+    private readonly FluidChamber held = new();
+
+    /// <summary>Fluid that's come in and is waiting for <see cref="Release"/>. Only used if <see cref="Holds"/>.</summary>
+    public FluidPacket Held => held.Contents;
+
+    /// <summary>Lets held fluid leave.</summary>
+    public void Release() => held.MoveTo(chamber);
 
     public bool IsPort(Connection port) => port.Name == InPort || port.Name == OutPort;
 
@@ -62,7 +76,8 @@ public sealed class FluidPassage
         if (phasesFrame != FluidNetwork.Frame) { downstreamPhases = PhaseMask.Both; }
     }
 
-    private double ChamberCapacity => Conductance * Math.Abs(InLinePressure - OutLinePressure) * lastDeltaTime * ChamberFrames;
+    private double ChamberCapacity
+        => Conductance * Math.Abs(InLinePressure - OutLinePressure) * lastDeltaTime * (ChamberFrames + (Holds ? 1.0 : 0.0));
 
     public bool TryGetPort(Connection port, out double pressure, out double conductance)
     {
@@ -71,7 +86,7 @@ public sealed class FluidPassage
         conductance = Conductance;
         // Nothing open on the far side means there's nowhere to go.
         double farConductance = isIn ? outLineConductance : inLineConductance;
-        return Conductance > 0.0 && (farConductance > 0.0 || !chamber.IsEmpty);
+        return Conductance > 0.0 && (farConductance > 0.0 || !chamber.IsEmpty || !held.IsEmpty);
     }
 
     public void OnNetworkPressure(Connection port, double pressure, double conductance)
@@ -102,7 +117,7 @@ public sealed class FluidPassage
     public double MaxOutflow(Connection port, PhaseMask phases) => port.Name == OutPort ? chamber.Available(phases) : 0.0;
 
     public double MaxInflow(Connection port)
-        => port.Name == InPort ? Math.Max(0.0, ChamberCapacity - chamber.Liters) : 0.0;
+        => port.Name == InPort ? Math.Max(0.0, ChamberCapacity - chamber.Liters - held.Liters) : 0.0;
 
     public FluidPacket Extract(Connection port, double liters, PhaseMask phases)
     {
@@ -114,6 +129,6 @@ public sealed class FluidPassage
     public void Insert(Connection port, FluidPacket fluid, double liters)
     {
         OnEnter?.Invoke(fluid);
-        chamber.Insert(fluid, liters);
+        (Holds ? held : chamber).Insert(fluid, liters);
     }
 }

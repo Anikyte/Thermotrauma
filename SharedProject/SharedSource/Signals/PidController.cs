@@ -8,7 +8,8 @@ namespace Thermotrauma.Signals;
 /// <summary>
 /// PID controller: drives signal_out to bring signal_in to Target. The integral is clamped to the output range so
 /// it doesn't wind up, and the derivative acts on the measurement so changing the target doesn't kick the output.
-/// Use negative gains for a process where raising the output lowers the measurement.
+/// Use negative gains, or inverse_out, for a process where raising the output lowers the measurement.
+/// inverse_out mirrors signal_out within the output range: MinOutput + MaxOutput - output.
 /// </summary>
 public class PidController : ItemComponent
 {
@@ -73,5 +74,6 @@ public class PidController : ItemComponent
 
         float output = MathHelper.Clamp(Kp * error + integral + derivative, low, high);
         item.SendSignal(output.ToString("0.####", CultureInfo.InvariantCulture), "signal_out");
+        item.SendSignal((low + high - output).ToString("0.####", CultureInfo.InvariantCulture), "inverse_out");
     }
 }

@@ -25,8 +25,8 @@ public partial class Plugin : IBarotraumaPlugin
         ItemComponentRegistrar.RegisterItemComponent<FluidValve>();
         ItemComponentRegistrar.RegisterItemComponent<FluidHeater>();
         ItemComponentRegistrar.RegisterItemComponent<ReactorCoolant>();
-        ItemComponentRegistrar.RegisterItemComponent<FluidRadiator>();
-        ItemComponentRegistrar.RegisterItemComponent<FluidHeatExchanger>();
+        ItemComponentRegistrar.RegisterItemComponent<HeatExchanger>();
+        ItemComponentRegistrar.RegisterItemComponent<InlineHeatExchanger>();
         ItemComponentRegistrar.RegisterItemComponent<FluidSensor>();
         ItemComponentRegistrar.RegisterItemComponent<RoomSensor>();
         ItemComponentRegistrar.RegisterItemComponent<Signals.PidController>();

@@ -1,15 +1,16 @@
 using System.Globalization;
 using Barotrauma;
 using Barotrauma.Items.Components;
+using Barotrauma.Networking;
 
 namespace Thermotrauma.Fluids;
 
 /// <summary>
 /// An inline gauge, fluid_in to fluid_out, that lets fluid through freely. A thermostat sends the temperature of the
 /// fluid passing through on temperature_out (K), holding the last reading while nothing flows; a barostat sends the
-/// inlet pressure on pressure_out (kPa).
+/// inlet pressure on pressure_out (kPa). The server measures and syncs the reading, so clients send it too.
 /// </summary>
-public class FluidSensor : ItemComponent, IFluidDevice
+public class FluidSensor : ItemComponent, IFluidDevice, IServerSerializable
 {
     private readonly FluidPassage passage = new();
 
@@ -45,8 +46,11 @@ public class FluidSensor : ItemComponent, IFluidDevice
     {
         passage.Conductance = FlowConductance * FluidNetwork.PerKilopascal;
         passage.Update(deltaTime);
-        if (!HullSim.IsAuthority) { return; }
-        if (ReadsPressure) { Reading = (float)(passage.InLinePressure / 1000.0); }
+        if (HullSim.IsAuthority)
+        {
+            if (ReadsPressure) { Reading = (float)(passage.InLinePressure / 1000.0); }
+            UpdateNetworking(deltaTime);
+        }
         item.SendSignal(Reading.ToString("0.##", CultureInfo.InvariantCulture), ReadsPressure ? "pressure_out" : "temperature_out");
     }
 
@@ -63,4 +67,28 @@ public class FluidSensor : ItemComponent, IFluidDevice
     public double MaxInflow(Connection port, double targetPressure) => passage.MaxInflow(port);
     public FluidPacket Extract(Connection port, double liters, PhaseMask phases) => passage.Extract(port, liters, phases);
     public void Insert(Connection port, FluidPacket fluid, double liters) => passage.Insert(port, fluid, liters);
+
+    private const float SyncInterval = 0.25f;
+    private float syncTimer;
+    private float sentReading;
+
+    private void UpdateNetworking(float deltaTime)
+    {
+#if SERVER
+        syncTimer -= deltaTime;
+        if (syncTimer > 0.0f || Math.Abs(Reading - sentReading) < 0.01f) { return; }
+        syncTimer = SyncInterval;
+        item.CreateServerEvent(this);
+#endif
+    }
+
+#if SERVER
+    public void ServerEventWrite(IWriteMessage msg, Client c, NetEntityEvent.IData? extraData = null)
+    {
+        sentReading = Reading;
+        msg.WriteSingle(Reading);
+    }
+#else
+    public void ClientEventRead(IReadMessage msg, float sendingTime) => Reading = msg.ReadSingle();
+#endif
 }

@@ -1,21 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Items>
-  <!-- Inline, fluid_in to fluid_out. Fins shed heat to (or pick it up from) the room's gas, its liquid if submerged, or the sea outside. Plugin code (FluidRadiator). -->
-  <Item name="Radiator" identifier="fluidradiator" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="170,180,195,255">
+  <!-- Inline, fluid_in to fluid_out. Each frame the fluid passing through exchanges heat as if mixed with the surroundings: the room's liquid if submerged, its gas otherwise, or the sea outside. At 100% Proportion it leaves at the temperature they'd mix to. set_proportion sets it by signal. Plugin code (HeatExchanger). -->
+  <Item name="Heat Exchanger" identifier="heatexchanger" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="170,180,195,255">
     <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,262,132,72" depth="0.8" origin="0.5,0.5" />
-    <FluidRadiator flowconductance="20" finheatcapacity="20000" effectiveness="0.9" gasconductance="300" liquidconductance="3000" />
+    <HeatExchanger flowconductance="20" proportion="80" canbeselected="true" msg="ItemMsgInteractSelect" />
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
       <input name="fluid_in" displayname="connection.fluidin" />
       <output name="fluid_out" displayname="connection.fluidout" />
+      <input name="set_proportion" displayname="connection.setproportion" />
     </ConnectionPanel>
   </Item>
 
-  <!-- Two separate lines, 1 and 2, through a shared core. Each line moves Proportion of the way to the core's temperature; at 100% with equal flows, both leave at the average. Plugin code (FluidHeatExchanger). -->
-  <Item name="Heat Exchanger" identifier="heatexchanger" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="220,170,255,255">
+  <!-- Two separate lines, 1 and 2. Each frame they exchange heat as if mixed: at 100% Proportion both leave at the temperature they'd mix to. set_proportion sets it by signal. Plugin code (InlineHeatExchanger). -->
+  <Item name="Inline Heat Exchanger" identifier="inlineheatexchanger" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="220,170,255,255">
     <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,262,132,72" depth="0.8" origin="0.5,0.5" />
-    <FluidHeatExchanger flowconductance="20" coreheatcapacity="20000" proportion="80" canbeselected="true" msg="ItemMsgInteractSelect" />
+    <InlineHeatExchanger flowconductance="20" proportion="80" canbeselected="true" msg="ItemMsgInteractSelect" />
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />

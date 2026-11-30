@@ -22,6 +22,7 @@
       <input name="set_target" displayname="connection.settarget" />
       <input name="reset" displayname="connection.reset" />
       <output name="signal_out" displayname="connection.signalout" />
+      <output name="inverse_out" displayname="connection.inverseout" />
     </ConnectionPanel>
   </Item>
 

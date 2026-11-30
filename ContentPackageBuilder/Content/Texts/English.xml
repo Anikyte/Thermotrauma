@@ -17,4 +17,5 @@
   <connection.pressureout>pressure_out</connection.pressureout>
   <connection.reset>reset</connection.reset>
   <connection.setproportion>set_proportion</connection.setproportion>
+  <connection.inverseout>inverse_out</connection.inverseout>
 </infotexts>
