@@ -194,15 +194,15 @@ public abstract class FluidVessel
     }
 
     /// <summary>
-    /// Draws <paramref name="liters"/> through an opening: liquid first (up to <paramref name="liquidAvailable"/>),
-    /// then gas, taken by its share of the gas space.
+    /// Draws <paramref name="liters"/> of the given phases through an opening: liquid first (up to
+    /// <paramref name="liquidAvailable"/>), then gas, taken by its share of the gas space.
     /// </summary>
-    public FluidPacket TakeVolume(double liters, double liquidAvailable = double.PositiveInfinity)
+    public FluidPacket TakeVolume(double liters, double liquidAvailable = double.PositiveInfinity, PhaseMask phases = PhaseMask.Both)
     {
         var packet = new FluidPacket();
-        double liquid = Math.Min(liters, Math.Min(liquidAvailable, LiquidVolume));
+        double liquid = (phases & PhaseMask.Liquid) != 0 ? Math.Min(liters, Math.Min(liquidAvailable, LiquidVolume)) : 0.0;
         if (liquid > 0.0) { packet.Liquid.Merge(TakeLiquid(liquid)); }
-        double gas = liters - liquid;
+        double gas = (phases & PhaseMask.Gas) != 0 ? liters - liquid : 0.0;
         if (gas > 0.0 && GasVolumeLiters > 0.0) { packet.Gas.Merge(TakeGas(gas / GasVolumeLiters)); }
         return packet;
     }

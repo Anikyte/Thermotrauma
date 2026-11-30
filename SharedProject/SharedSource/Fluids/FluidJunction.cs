@@ -33,8 +33,8 @@ public class FluidJunction : ItemComponent, IFluidDevice
         return false;
     }
 
-    public double MaxOutflow(Connection port, double targetPressure) => 0.0;
+    public double MaxOutflow(Connection port, double targetPressure, PhaseMask phases) => 0.0;
     public double MaxInflow(Connection port, double targetPressure) => 0.0;
-    public FluidPacket Extract(Connection port, double liters) => new();
+    public FluidPacket Extract(Connection port, double liters, PhaseMask phases) => new();
     public void Insert(Connection port, FluidPacket fluid, double liters) { }
 }

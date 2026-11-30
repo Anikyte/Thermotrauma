@@ -42,39 +42,47 @@ public static class FluidEnvironment
     public static double FreeVolume(Hull? hull)
         => hull == null ? double.PositiveInfinity : Math.Max(0.0, (hull.Volume - hull.WaterVolume) * FluidNetwork.LitersPerHullUnit);
 
+    /// <summary>Whether an opening at the given height is in the hull's gas rather than under its liquid.</summary>
+    public static bool InGas(Hull hull, float worldY) => worldY >= hull.WorldSurface;
+
     /// <summary>
-    /// Draws through an opening at the given height: liquid above it first, then the hull's gas.
-    /// Outside, it's sea fluid at sea temperature.
+    /// Draws the given phases through an opening at the given height: liquid above it first, then the hull's gas if
+    /// the opening is above the surface. Outside, it's sea fluid at sea temperature.
     /// </summary>
-    public static FluidPacket Take(Hull? hull, float worldY, double liters)
+    public static FluidPacket Take(Hull? hull, float worldY, double liters, PhaseMask phases = PhaseMask.Both)
     {
+        if (hull != null && !InGas(hull, worldY)) { phases &= ~PhaseMask.Gas; }
+        if (phases == PhaseMask.None) { return new FluidPacket(); }
         if (hull == null)
         {
+            if ((phases & PhaseMask.Liquid) == 0) { return new FluidPacket(); }
             var sea = new FluidMixture { Temperature = FluidNetwork.AmbientTemperature };
             sea.Add(FluidNetwork.SeaFluid, liters * FluidNetwork.SeaFluid.MolesPerLiter);
             return FluidPacket.OfLiquid(sea);
         }
         HullFluids fluids = HullFluids.Get(hull);
-        FluidPacket taken = fluids.TakeVolume(liters, AvailableLiquid(hull, worldY));
+        FluidPacket taken = fluids.TakeVolume(liters, AvailableLiquid(hull, worldY), phases);
         if (!taken.Liquid.IsEmpty) { SyncWater(hull); }
         if (!taken.Gas.IsEmpty) { fluids.WriteOxygen(); }
         return taken;
     }
 
     /// <summary>
-    /// Liters that can be drawn at the given height before the pressure there falls to <paramref name="targetPressure"/>:
-    /// the liquid above it, plus as much gas as can expand out.
+    /// Liters of the given phases that can be drawn at the given height before the pressure there falls to
+    /// <paramref name="targetPressure"/>: the liquid above it, plus as much gas as can expand out if it's above the
+    /// surface.
     /// </summary>
-    public static double AvailableVolume(Hull? hull, float worldY, double targetPressure)
+    public static double AvailableVolume(Hull? hull, float worldY, double targetPressure, PhaseMask phases = PhaseMask.Both)
     {
-        if (hull == null) { return double.PositiveInfinity; }
+        bool liquid = (phases & PhaseMask.Liquid) != 0;
+        if (hull == null) { return liquid ? double.PositiveInfinity : 0.0; }
         HullFluids fluids = HullFluids.Get(hull);
         double gas = 0.0, pressure = fluids.Pressure;
-        if (pressure > targetPressure && pressure > 0.0)
+        if ((phases & PhaseMask.Gas) != 0 && InGas(hull, worldY) && pressure > targetPressure && pressure > 0.0)
         {
             gas = fluids.GasVolumeLiters * (1.0 - Math.Max(targetPressure, 0.0) / pressure);
         }
-        return AvailableLiquid(hull, worldY) + gas;
+        return (liquid ? AvailableLiquid(hull, worldY) : 0.0) + gas;
     }
 
     /// <summary>Releases fluid into the hull (keeping vanilla water and oxygen in step), or into the sea, where it's lost.</summary>

@@ -1,28 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Items>
-  <!-- Open a pipe to the hull it's in, or to the sea if placed outside. An intake feeds fluid_out (liquid above it first, then the room's gas); an outlet empties fluid_in into its surroundings. -->
+  <!--
+    Open a pipe to the hull they're in, or to the sea if placed outside. Always open: put a valve in the line to control them.
+    Intakes feed fluid_out: the liquid above them, then the room's gas if they're above the surface.
+    Outlets empty fluid_in into their surroundings.
+    Each comes in liquid only, gas only and dual-use versions; the network only feeds an outlet what it lets through.
+    Plugin code (FluidVent).
+  -->
   <Item name="Fluid Intake" identifier="fluidintake" tags="fluidvent" category="Machine" scale="0.5" linkable="false">
     <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,322,143,143" />
-    <FluidVent flowconductance="20" canbeselected="true" msg="ItemMsgInteractSelect">
-      <GuiFrame relativesize="0.2,0.2" minsize="360,220" anchor="Center" style="ItemUI" />
+    <FluidVent flowconductance="20" phases="both" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
     </FluidVent>
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
       <output name="fluid_out" displayname="connection.fluidout" />
-      <input name="set_flow" displayname="connection.setflow" />
+    </ConnectionPanel>
+  </Item>
+  <Item name="Liquid Intake" identifier="liquidintake" tags="fluidvent" category="Machine" scale="0.5" linkable="false" spritecolor="160,200,255,255">
+    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,322,143,143" />
+    <FluidVent flowconductance="20" phases="liquid" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
+    </FluidVent>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <output name="fluid_out" displayname="connection.fluidout" />
+    </ConnectionPanel>
+  </Item>
+  <Item name="Gas Intake" identifier="gasintake" tags="fluidvent" category="Machine" scale="0.5" linkable="false" spritecolor="190,255,190,255">
+    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,322,143,143" />
+    <FluidVent flowconductance="20" phases="gas" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
+    </FluidVent>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <output name="fluid_out" displayname="connection.fluidout" />
     </ConnectionPanel>
   </Item>
   <Item name="Fluid Outlet" identifier="fluidoutlet" tags="fluidvent" category="Machine" scale="0.5" linkable="false">
     <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,16,143,143" />
-    <FluidVent flowconductance="20" canbeselected="true" msg="ItemMsgInteractSelect">
-      <GuiFrame relativesize="0.2,0.2" minsize="360,220" anchor="Center" style="ItemUI" />
+    <FluidVent flowconductance="20" phases="both" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
     </FluidVent>
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
       <input name="fluid_in" displayname="connection.fluidin" />
-      <input name="set_flow" displayname="connection.setflow" />
+    </ConnectionPanel>
+  </Item>
+  <Item name="Liquid Outlet" identifier="liquidoutlet" tags="fluidvent" category="Machine" scale="0.5" linkable="false" spritecolor="160,200,255,255">
+    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,16,143,143" />
+    <FluidVent flowconductance="20" phases="liquid" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
+    </FluidVent>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+    </ConnectionPanel>
+  </Item>
+  <Item name="Gas Outlet" identifier="gasoutlet" tags="fluidvent" category="Machine" scale="0.5" linkable="false" spritecolor="190,255,190,255">
+    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,16,143,143" />
+    <FluidVent flowconductance="20" phases="gas" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
+    </FluidVent>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_in" displayname="connection.fluidin" />
     </ConnectionPanel>
   </Item>
 </Items>

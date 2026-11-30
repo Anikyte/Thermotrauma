@@ -6,8 +6,6 @@ namespace Thermotrauma.Fluids;
 
 public partial class FluidVent
 {
-    private GUIScrollBar? openingSlider;
-
     public override bool RecreateGUIOnResolutionChange => true;
 
     protected override void CreateGUI()
@@ -20,30 +18,21 @@ public partial class FluidVent
             RelativeSpacing = 0.03f
         };
 
-        new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.18f), layout.RectTransform), item.Name, font: GUIStyle.SubHeadingFont);
-        new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.15f), layout.RectTransform), "", font: GUIStyle.SubHeadingFont)
+        new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.25f), layout.RectTransform), item.Name, font: GUIStyle.SubHeadingFont);
+        new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.2f), layout.RectTransform), "", font: GUIStyle.SmallFont)
         {
-            TextGetter = () => $"Valve: {(int)Math.Round(Opening)} % open"
-        };
-        openingSlider = new GUIScrollBar(new RectTransform(new Vector2(1.0f, 0.18f), layout.RectTransform), barSize: 0.1f, style: "DeviceSlider")
-        {
-            Step = 0.05f,
-            BarScroll = Opening / 100.0f,
-            OnMoved = (_, barScroll) =>
+            TextGetter = () => phases switch
             {
-                float newOpening = barScroll * 100.0f;
-                if (Math.Abs(newOpening - Opening) < 0.1f) { return false; }
-                Opening = newOpening;
-                if (GameMain.Client != null) { item.CreateClientEvent(this); }
-                return true;
+                PhaseMask.Liquid => "Passes: liquid only",
+                PhaseMask.Gas => "Passes: gas only",
+                _ => "Passes: liquid and gas"
             }
         };
-
-        new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.15f), layout.RectTransform), "", font: GUIStyle.SmallFont)
+        new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.2f), layout.RectTransform), "", font: GUIStyle.SmallFont)
         {
             TextGetter = () => (item.CurrentHull == null ? "Sea" : "Room") + $" pressure: {Pressure / 1000.0:0.#} kPa"
         };
-        new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.15f), layout.RectTransform), "", font: GUIStyle.SmallFont)
+        new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.2f), layout.RectTransform), "", font: GUIStyle.SmallFont)
         {
             TextGetter = () => CurrFlow switch
             {
@@ -54,19 +43,8 @@ public partial class FluidVent
         };
     }
 
-    partial void RefreshGUI()
-    {
-        if (openingSlider != null && GUIScrollBar.DraggingBar != openingSlider) { openingSlider.BarScroll = Opening / 100.0f; }
-    }
-
-    public void ClientEventWrite(IWriteMessage msg, NetEntityEvent.IData? extraData = null)
-    {
-        WriteState(msg, includeReadouts: false);
-    }
-
     public void ClientEventRead(IReadMessage msg, float sendingTime)
     {
-        Opening = msg.ReadSingle();
         CurrFlow = msg.ReadSingle();
     }
 }

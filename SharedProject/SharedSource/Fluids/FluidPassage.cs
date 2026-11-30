@@ -4,17 +4,26 @@ using Barotrauma.Items.Components;
 namespace Thermotrauma.Fluids;
 
 /// <summary>
-/// A one-way pass-through from fluid_in to fluid_out, used by inline devices like valves and heaters.
+/// A one-way pass-through from an inlet port to an outlet port, used by inline devices like valves and heaters.
 /// Each port sits at the pressure of the network on the other side, with a set conductance, so fluid flows through
 /// while the inlet side is higher. Fluid passes through a small chamber, since the two sides settle separately.
+/// It only takes in the phases something downstream accepts.
 /// </summary>
 public sealed class FluidPassage
 {
-    public const string InPort = "fluid_in";
-    public const string OutPort = "fluid_out";
+    public const string DefaultInPort = "fluid_in";
+    public const string DefaultOutPort = "fluid_out";
 
     /// <summary>The chamber holds this many frames of flow, so it never limits throughput.</summary>
     private const double ChamberFrames = 2.0;
+
+    public readonly string InPort, OutPort;
+
+    public FluidPassage(string inPort = DefaultInPort, string outPort = DefaultOutPort)
+    {
+        InPort = inPort;
+        OutPort = outPort;
+    }
 
     /// <summary>Called on fluid as it enters the chamber, before it's stored.</summary>
     public Action<FluidPacket>? OnEnter;
@@ -26,18 +35,18 @@ public sealed class FluidPassage
     public double InLinePressure { get; private set; }
     public double OutLinePressure { get; private set; }
 
-    /// <summary>Liters per second moving from fluid_in to fluid_out, averaged.</summary>
+    /// <summary>Liters per second moving from inlet to outlet, averaged.</summary>
     public float CurrFlow { get; set; }
 
     private double inLineConductance, outLineConductance;
-    private int inFrame = -1, outFrame = -1;
+    private int inFrame = -1, outFrame = -1, phasesFrame = -1;
+    private PhaseMask downstreamPhases = PhaseMask.Both;
     private double movedLastFrame;
     private double lastDeltaTime = 1.0 / 60.0;
 
-    private readonly FluidPacket chamber = new();
-    private double chamberLiters;
+    private readonly FluidChamber chamber = new();
 
-    public static bool IsPort(Connection port) => port.Name is InPort or OutPort;
+    public bool IsPort(Connection port) => port.Name == InPort || port.Name == OutPort;
 
     /// <summary>Call from the device's Update.</summary>
     public void Update(float deltaTime)
@@ -47,9 +56,10 @@ public sealed class FluidPassage
         if (CurrFlow < 0.01f) { CurrFlow = 0.0f; }
         movedLastFrame = 0.0;
         lastDeltaTime = Math.Max(deltaTime, 1e-4f);
-        // Ports without pipes don't get pressure updates.
+        // Ports without pipes don't get updates.
         if (inFrame != FluidNetwork.Frame) { InLinePressure = 0.0; inLineConductance = 0.0; }
         if (outFrame != FluidNetwork.Frame) { OutLinePressure = 0.0; outLineConductance = 0.0; }
+        if (phasesFrame != FluidNetwork.Frame) { downstreamPhases = PhaseMask.Both; }
     }
 
     private double ChamberCapacity => Conductance * Math.Abs(InLinePressure - OutLinePressure) * lastDeltaTime * ChamberFrames;
@@ -61,7 +71,7 @@ public sealed class FluidPassage
         conductance = Conductance;
         // Nothing open on the far side means there's nowhere to go.
         double farConductance = isIn ? outLineConductance : inLineConductance;
-        return Conductance > 0.0 && (farConductance > 0.0 || chamberLiters > 0.0);
+        return Conductance > 0.0 && (farConductance > 0.0 || !chamber.IsEmpty);
     }
 
     public void OnNetworkPressure(Connection port, double pressure, double conductance)
@@ -80,18 +90,23 @@ public sealed class FluidPassage
         }
     }
 
-    public double MaxOutflow(Connection port) => port.Name == OutPort ? chamberLiters : 0.0;
+    public void OnNetworkPhases(Connection port, PhaseMask accepted)
+    {
+        if (port.Name != OutPort) { return; }
+        downstreamPhases = accepted;
+        phasesFrame = FluidNetwork.Frame;
+    }
+
+    public PhaseMask AcceptedPhases(Connection port) => port.Name == InPort ? downstreamPhases : PhaseMask.None;
+
+    public double MaxOutflow(Connection port, PhaseMask phases) => port.Name == OutPort ? chamber.Available(phases) : 0.0;
 
     public double MaxInflow(Connection port)
-        => port.Name == InPort ? Math.Max(0.0, ChamberCapacity - chamberLiters) : 0.0;
+        => port.Name == InPort ? Math.Max(0.0, ChamberCapacity - chamber.Liters) : 0.0;
 
-    public FluidPacket Extract(Connection port, double liters)
+    public FluidPacket Extract(Connection port, double liters, PhaseMask phases)
     {
-        if (chamberLiters <= 0.0) { return new FluidPacket(); }
-        double fraction = Math.Min(1.0, liters / chamberLiters);
-        FluidPacket taken = chamber.ExtractFraction(fraction);
-        double moved = chamberLiters * fraction;
-        chamberLiters = chamber.IsEmpty ? 0.0 : chamberLiters - moved;
+        var (taken, moved) = chamber.Extract(liters, phases);
         movedLastFrame += moved;
         return taken;
     }
@@ -99,7 +114,6 @@ public sealed class FluidPassage
     public void Insert(Connection port, FluidPacket fluid, double liters)
     {
         OnEnter?.Invoke(fluid);
-        chamberLiters += liters;
-        chamber.Merge(fluid);
+        chamber.Insert(fluid, liters);
     }
 }

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!-- Inline, fluid_in to fluid_out. Fins shed heat to (or pick it up from) the room's gas, its liquid if submerged, or the sea outside. Plugin code (FluidRadiator). -->
+  <Item name="Radiator" identifier="fluidradiator" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="170,180,195,255">
+    <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,262,132,72" depth="0.8" origin="0.5,0.5" />
+    <FluidRadiator flowconductance="20" finheatcapacity="20000" effectiveness="0.9" gasconductance="300" liquidconductance="3000" />
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+      <output name="fluid_out" displayname="connection.fluidout" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Two separate lines, 1 and 2, through a shared core. Each line moves Proportion of the way to the core's temperature; at 100% with equal flows, both leave at the average. Plugin code (FluidHeatExchanger). -->
+  <Item name="Heat Exchanger" identifier="heatexchanger" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="220,170,255,255">
+    <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,262,132,72" depth="0.8" origin="0.5,0.5" />
+    <FluidHeatExchanger flowconductance="20" coreheatcapacity="20000" proportion="80" canbeselected="true" msg="ItemMsgInteractSelect" />
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_in_1" displayname="connection.fluidin1" />
+      <output name="fluid_out_1" displayname="connection.fluidout1" />
+      <input name="fluid_in_2" displayname="connection.fluidin2" />
+      <output name="fluid_out_2" displayname="connection.fluidout2" />
+      <input name="set_proportion" displayname="connection.setproportion" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Inline gauge, fluid_in to fluid_out: sends the temperature of the fluid passing through (K), holding the last reading while nothing flows. Plugin code (FluidSensor). -->
+  <Item name="Inline Thermostat" identifier="inlinethermostat" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="255,170,150,255">
+    <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,352,128,64" depth="0.7" origin="0.5,0.5" />
+    <FluidSensor flowconductance="20" readspressure="false" />
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+      <output name="fluid_out" displayname="connection.fluidout" />
+      <output name="temperature_out" displayname="connection.temperatureout" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Inline gauge, fluid_in to fluid_out: sends the inlet pressure (kPa). Plugin code (FluidSensor). -->
+  <Item name="Inline Barostat" identifier="inlinebarostat" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="150,190,255,255">
+    <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,352,128,64" depth="0.7" origin="0.5,0.5" />
+    <FluidSensor flowconductance="20" readspressure="true" />
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+      <output name="fluid_out" displayname="connection.fluidout" />
+      <output name="pressure_out" displayname="connection.pressureout" />
+    </ConnectionPanel>
+  </Item>
+</Items>

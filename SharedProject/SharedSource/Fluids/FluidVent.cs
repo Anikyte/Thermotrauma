@@ -1,4 +1,3 @@
-using System.Globalization;
 using Barotrauma;
 using Barotrauma.Items.Components;
 using Barotrauma.Networking;
@@ -7,31 +6,26 @@ using Microsoft.Xna.Framework;
 namespace Thermotrauma.Fluids;
 
 /// <summary>
-/// Opens a pipe network to its surroundings: the hull it's in, or the sea if it's outside.
-/// Its port sits at the surroundings' pressure at the vent's height. A valve sets how far open it is,
-/// which scales its conductance. With a fluid_out port it's an intake: it draws the liquid above it, then the
-/// hull's gas. With a fluid_in port it's an outlet: whatever arrives goes into the hull, or is lost to the sea.
+/// Opens a pipe network to its surroundings: the hull it's in, or the sea if it's outside. Its port sits at the
+/// surroundings' pressure at the vent's height and is always open; put a valve in the line to control it.
+/// With a fluid_out port it's an intake: it draws the liquid above it, then the hull's gas if it's above the surface.
+/// With a fluid_in port it's an outlet: whatever arrives goes into the hull, or is lost to the sea.
+/// Each vent handles liquid, gas or both: an intake only draws those, and an outlet only lets those through, so the
+/// network only feeds it those.
 /// </summary>
-public partial class FluidVent : ItemComponent, IFluidDevice, IServerSerializable, IClientSerializable
+public partial class FluidVent : ItemComponent, IFluidDevice, IServerSerializable
 {
-    [Serialize(2.0f, IsPropertySaveable.No, description: "How easily fluid flows through the fully open vent, in L/s per kPa of pressure difference.")]
+    [Serialize(2.0f, IsPropertySaveable.No, description: "How easily fluid flows through the vent, in L/s per kPa of pressure difference.")]
     public float FlowConductance { get; set; }
 
-    private float opening = 100.0f;
-
-    [Serialize(100.0f, IsPropertySaveable.Yes, description: "How far open the valve is, 0-100%."), Editable(0.0f, 100.0f)]
-    public float Opening
+    [Serialize("both", IsPropertySaveable.No, description: "Which phases pass through: liquid, gas or both.")]
+    public string Phases
     {
-        get => opening;
-        set
-        {
-            float clamped = MathHelper.Clamp(value, 0.0f, 100.0f);
-            if (clamped == opening) { return; }
-            opening = clamped;
-            settingsDirty = true;
-            RefreshGUI();
-        }
+        get => phases switch { PhaseMask.Liquid => "liquid", PhaseMask.Gas => "gas", _ => "both" };
+        set => phases = PhaseMasks.Parse(value);
     }
+
+    private PhaseMask phases = PhaseMask.Both;
 
     /// <summary>Liters per second moving through the vent, averaged. Positive is into the pipe.</summary>
     public float CurrFlow { get; private set; }
@@ -56,15 +50,7 @@ public partial class FluidVent : ItemComponent, IFluidDevice, IServerSerializabl
         FluidNetwork.Unregister(this);
     }
 
-    public override void ReceiveSignal(Signal signal, Connection connection)
-    {
-        FluidNetwork.OnSignal(this, connection);
-        if (connection.Name == "set_flow" &&
-            float.TryParse(signal.value, NumberStyles.Any, CultureInfo.InvariantCulture, out float newOpening))
-        {
-            Opening = newOpening;
-        }
-    }
+    public override void ReceiveSignal(Signal signal, Connection connection) => FluidNetwork.OnSignal(this, connection);
 
     public override void Update(float deltaTime, Camera cam)
     {
@@ -82,20 +68,22 @@ public partial class FluidVent : ItemComponent, IFluidDevice, IServerSerializabl
     public bool TryGetPort(Connection port, out double pressure, out double conductance)
     {
         pressure = Pressure;
-        conductance = FlowConductance * FluidNetwork.PerKilopascal * opening / 100.0;
-        return opening > 0.0f;
+        conductance = FlowConductance * FluidNetwork.PerKilopascal;
+        return true;
     }
 
-    public double MaxOutflow(Connection port, double targetPressure)
-        => FluidEnvironment.AvailableVolume(item.CurrentHull, Height, targetPressure);
+    public PhaseMask AcceptedPhases(Connection port) => phases;
+
+    public double MaxOutflow(Connection port, double targetPressure, PhaseMask accepted)
+        => FluidEnvironment.AvailableVolume(item.CurrentHull, Height, targetPressure, accepted & phases);
 
     public double MaxInflow(Connection port, double targetPressure)
         => FluidEnvironment.FreeVolume(item.CurrentHull);
 
-    public FluidPacket Extract(Connection port, double liters)
+    public FluidPacket Extract(Connection port, double liters, PhaseMask accepted)
     {
         movedLastFrame += liters;
-        return FluidEnvironment.Take(item.CurrentHull, Height, liters);
+        return FluidEnvironment.Take(item.CurrentHull, Height, liters, accepted & phases);
     }
 
     public void Insert(Connection port, FluidPacket fluid, double liters)
@@ -105,33 +93,22 @@ public partial class FluidVent : ItemComponent, IFluidDevice, IServerSerializabl
     }
 
     private const float SyncInterval = 0.25f;
-    private bool settingsDirty;
     private float syncTimer;
     private float sentFlow;
 
     private void UpdateNetworking(float deltaTime)
     {
+#if SERVER
         syncTimer -= deltaTime;
-#if SERVER
-        if (Math.Abs(CurrFlow - sentFlow) > Math.Max(1.0f, Math.Abs(sentFlow) * 0.02f)) { settingsDirty = true; }
-#endif
-        if (!settingsDirty || syncTimer > 0.0f) { return; }
-        settingsDirty = false;
+        if (syncTimer > 0.0f || Math.Abs(CurrFlow - sentFlow) <= Math.Max(1.0f, Math.Abs(sentFlow) * 0.02f)) { return; }
         syncTimer = SyncInterval;
-#if SERVER
         item.CreateServerEvent(this);
 #endif
     }
 
-    partial void RefreshGUI();
-
-    private void WriteState(IWriteMessage msg, bool includeReadouts)
+    private void WriteState(IWriteMessage msg)
     {
-        msg.WriteSingle(opening);
-        if (includeReadouts)
-        {
-            sentFlow = CurrFlow;
-            msg.WriteSingle(CurrFlow);
-        }
+        sentFlow = CurrFlow;
+        msg.WriteSingle(CurrFlow);
     }
 }

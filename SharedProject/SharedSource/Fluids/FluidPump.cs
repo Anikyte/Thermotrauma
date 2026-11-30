@@ -81,10 +81,11 @@ public partial class FluidPump : Powered, IFluidDevice, IServerSerializable, ICl
 
     public bool IsRunning { get; private set; }
 
-    private readonly FluidPacket chamber = new();
-    /// <summary>Volume of what's in the chamber, as it was drawn in.</summary>
-    private double chamberLiters;
+    private readonly FluidChamber chamber = new();
     private double ChamberCapacity => MaxFlow * ChamberSeconds;
+    /// <summary>What the outlet's network accepts; the inlet only draws that.</summary>
+    private PhaseMask downstreamPhases = PhaseMask.Both;
+    private int phasesFrame = -1;
 
     /// <summary>Liters the inlet may still take this frame.</summary>
     private double inletAllowance;
@@ -133,6 +134,7 @@ public partial class FluidPump : Powered, IFluidDevice, IServerSerializable, ICl
             // Ports without pipes don't get pressure updates.
             if (inletPressureFrame != FluidNetwork.Frame) { InletPressure = 0.0; }
             if (outletPressureFrame != FluidNetwork.Frame) { OutletLinePressure = 0.0; }
+            if (phasesFrame != FluidNetwork.Frame) { downstreamPhases = PhaseMask.Both; }
         }
         movedLastFrame = 0.0;
         inflowThisFrame = 0.0;
@@ -167,10 +169,10 @@ public partial class FluidPump : Powered, IFluidDevice, IServerSerializable, ICl
         FluidNetwork.OnSignal(this, connection);
         switch (connection.Name)
         {
-            case "set_speed":
+            case "set_speed" when HullSim.IsAuthority:
                 if (float.TryParse(signal.value, NumberStyles.Any, CultureInfo.InvariantCulture, out float newSpeed)) { Speed = newSpeed; }
                 break;
-            case "set_head":
+            case "set_head" when HullSim.IsAuthority:
                 if (float.TryParse(signal.value, NumberStyles.Any, CultureInfo.InvariantCulture, out float newHead)) { HeadPressure = newHead; }
                 break;
         }
@@ -188,7 +190,7 @@ public partial class FluidPump : Powered, IFluidDevice, IServerSerializable, ICl
         if (port.Name == OutPort)
         {
             pressure = DischargePressure;
-            return IsRunning && chamberLiters > 0.0;
+            return IsRunning && !chamber.IsEmpty;
         }
         pressure = 0.0;
         return false;
@@ -210,22 +212,27 @@ public partial class FluidPump : Powered, IFluidDevice, IServerSerializable, ICl
         }
     }
 
-    public double MaxOutflow(Connection port, double targetPressure)
-        => port.Name == OutPort && IsRunning ? chamberLiters : 0.0;
+    public void OnNetworkPhases(Connection port, PhaseMask accepted)
+    {
+        if (port.Name != OutPort) { return; }
+        downstreamPhases = accepted;
+        phasesFrame = FluidNetwork.Frame;
+    }
+
+    public PhaseMask AcceptedPhases(Connection port) => port.Name == InPort ? downstreamPhases : PhaseMask.None;
+
+    public double MaxOutflow(Connection port, double targetPressure, PhaseMask phases)
+        => port.Name == OutPort && IsRunning ? chamber.Available(phases) : 0.0;
 
     public double MaxInflow(Connection port, double targetPressure)
     {
         if (port.Name != InPort || !IsRunning || allowanceFrame != FluidNetwork.Frame) { return 0.0; }
-        return Math.Max(0.0, Math.Min(inletAllowance, ChamberCapacity - chamberLiters));
+        return Math.Max(0.0, Math.Min(inletAllowance, ChamberCapacity - chamber.Liters));
     }
 
-    public FluidPacket Extract(Connection port, double liters)
+    public FluidPacket Extract(Connection port, double liters, PhaseMask phases)
     {
-        if (chamberLiters <= 0.0) { return new FluidPacket(); }
-        double fraction = Math.Min(1.0, liters / chamberLiters);
-        FluidPacket taken = chamber.ExtractFraction(fraction);
-        double moved = chamberLiters * fraction;
-        chamberLiters = chamber.IsEmpty ? 0.0 : chamberLiters - moved;
+        var (taken, moved) = chamber.Extract(liters, phases);
         movedLastFrame += moved;
         return taken;
     }
@@ -235,8 +242,7 @@ public partial class FluidPump : Powered, IFluidDevice, IServerSerializable, ICl
         Compress(fluid);
         inletAllowance -= liters;
         inflowThisFrame += liters;
-        chamberLiters += liters;
-        chamber.Merge(fluid);
+        chamber.Insert(fluid, liters);
     }
 
     /// <summary>Lowest inlet pressure used for the compression ratio, Pa, so pumping from near vacuum stays finite.</summary>

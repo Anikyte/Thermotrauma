@@ -26,6 +26,14 @@ public sealed class FluidPacket
         }
     }
 
+    /// <summary>Adds heat (J; negative removes it), leaving both phases at one temperature.</summary>
+    public void AddHeat(double joules)
+    {
+        double capacity = HeatCapacity;
+        if (capacity <= 0.0 || joules == 0.0) { return; }
+        Temperature = (float)Math.Max(1.0, Temperature + joules / capacity);
+    }
+
     public void Merge(FluidPacket other)
     {
         Liquid.Merge(other.Liquid);

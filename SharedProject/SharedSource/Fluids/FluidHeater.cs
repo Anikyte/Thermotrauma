@@ -79,7 +79,7 @@ public partial class FluidHeater : Powered, IFluidDevice, IServerSerializable, I
     public override void ReceiveSignal(Signal signal, Connection connection)
     {
         FluidNetwork.OnSignal(this, connection);
-        if (connection.Name == "set_temperature" &&
+        if (connection.Name == "set_temperature" && HullSim.IsAuthority &&
             float.TryParse(signal.value, NumberStyles.Any, CultureInfo.InvariantCulture, out float newTarget))
         {
             TargetTemperature = newTarget;
@@ -140,13 +140,15 @@ public partial class FluidHeater : Powered, IFluidDevice, IServerSerializable, I
     public bool TryGetPort(Connection port, out double pressure, out double conductance)
     {
         pressure = conductance = 0.0;
-        return FluidPassage.IsPort(port) && passage.TryGetPort(port, out pressure, out conductance);
+        return passage.IsPort(port) && passage.TryGetPort(port, out pressure, out conductance);
     }
 
     public void OnNetworkPressure(Connection port, double pressure, double conductance) => passage.OnNetworkPressure(port, pressure, conductance);
-    public double MaxOutflow(Connection port, double targetPressure) => passage.MaxOutflow(port);
+    public void OnNetworkPhases(Connection port, PhaseMask accepted) => passage.OnNetworkPhases(port, accepted);
+    public PhaseMask AcceptedPhases(Connection port) => passage.AcceptedPhases(port);
+    public double MaxOutflow(Connection port, double targetPressure, PhaseMask phases) => passage.MaxOutflow(port, phases);
     public double MaxInflow(Connection port, double targetPressure) => passage.MaxInflow(port);
-    public FluidPacket Extract(Connection port, double liters) => passage.Extract(port, liters);
+    public FluidPacket Extract(Connection port, double liters, PhaseMask phases) => passage.Extract(port, liters, phases);
     public void Insert(Connection port, FluidPacket fluid, double liters) => passage.Insert(port, fluid, liters);
 
     private const float SyncInterval = 0.25f;

@@ -6,7 +6,10 @@ using Microsoft.Xna.Framework;
 
 namespace Thermotrauma.Fluids;
 
-/// <summary>An inline valve from fluid_in to fluid_out. How far open it is scales how easily fluid flows through.</summary>
+/// <summary>
+/// An inline valve from fluid_in to fluid_out. How far open it is scales how easily fluid flows through.
+/// state_out sends 1 while it's open at all, 0 while shut.
+/// </summary>
 public partial class FluidValve : ItemComponent, IFluidDevice, IServerSerializable, IClientSerializable
 {
     private readonly FluidPassage passage = new();
@@ -53,6 +56,7 @@ public partial class FluidValve : ItemComponent, IFluidDevice, IServerSerializab
     public override void ReceiveSignal(Signal signal, Connection connection)
     {
         FluidNetwork.OnSignal(this, connection);
+        if (!HullSim.IsAuthority) { return; }
         switch (connection.Name)
         {
             case "set_flow":
@@ -68,19 +72,22 @@ public partial class FluidValve : ItemComponent, IFluidDevice, IServerSerializab
     {
         passage.Conductance = FlowConductance * FluidNetwork.PerKilopascal * opening / 100.0;
         passage.Update(deltaTime);
+        item.SendSignal(opening > 0.0f ? "1" : "0", "state_out");
         UpdateNetworking(deltaTime);
     }
 
     public bool TryGetPort(Connection port, out double pressure, out double conductance)
     {
         pressure = conductance = 0.0;
-        return FluidPassage.IsPort(port) && passage.TryGetPort(port, out pressure, out conductance);
+        return passage.IsPort(port) && passage.TryGetPort(port, out pressure, out conductance);
     }
 
     public void OnNetworkPressure(Connection port, double pressure, double conductance) => passage.OnNetworkPressure(port, pressure, conductance);
-    public double MaxOutflow(Connection port, double targetPressure) => passage.MaxOutflow(port);
+    public void OnNetworkPhases(Connection port, PhaseMask accepted) => passage.OnNetworkPhases(port, accepted);
+    public PhaseMask AcceptedPhases(Connection port) => passage.AcceptedPhases(port);
+    public double MaxOutflow(Connection port, double targetPressure, PhaseMask phases) => passage.MaxOutflow(port, phases);
     public double MaxInflow(Connection port, double targetPressure) => passage.MaxInflow(port);
-    public FluidPacket Extract(Connection port, double liters) => passage.Extract(port, liters);
+    public FluidPacket Extract(Connection port, double liters, PhaseMask phases) => passage.Extract(port, liters, phases);
     public void Insert(Connection port, FluidPacket fluid, double liters) => passage.Insert(port, fluid, liters);
 
     private const float SyncInterval = 0.25f;

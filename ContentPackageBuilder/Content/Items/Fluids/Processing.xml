@@ -28,7 +28,7 @@
     </ConnectionPanel>
   </Item>
 
-  <!-- Inline valve, fluid_in to fluid_out. Opening scales the flow. Plugin code (FluidValve). -->
+  <!-- Inline valve, fluid_in to fluid_out. Opening scales the flow; state_out is 1 while open. Plugin code (FluidValve). -->
   <Item name="Fluid Valve" identifier="fluidvalve" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true">
     <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,352,128,64" depth="0.7" origin="0.5,0.5" />
     <DecorativeSprite texture="Content/Items/Pump/Pumps2.png" sourcerect="384,384,128,128" depth="0.699" origin="0.5,0.5" />
@@ -42,6 +42,7 @@
       <input name="set_flow" displayname="connection.setflow" />
       <input name="toggle" displayname="connection.togglestate" />
       <output name="fluid_out" displayname="connection.fluidout" />
+      <output name="state_out" displayname="connection.stateout" />
     </ConnectionPanel>
   </Item>
 

@@ -7,5 +7,8 @@
   <Item file="%ModDir%/Content/Items/Fluids/FluidAnalyzer.xml" />
   <Item file="%ModDir%/Content/Items/Fluids/Vents.xml" />
   <Item file="%ModDir%/Content/Items/Fluids/Processing.xml" />
+  <Item file="%ModDir%/Content/Items/Fluids/Thermal.xml" />
   <Item file="%ModDir%/Content/Items/Pumps/Pumps.xml" />
+  <Item file="%ModDir%/Content/Items/Reactor/Reactor.xml" />
+  <Item file="%ModDir%/Content/Items/Signals/Signals.xml" />
 </ContentPackage>

@@ -64,10 +64,11 @@ public partial class FluidContainer
         }
     }
 
-    public double MaxOutflow(Connection port, double targetPressure)
+    public double MaxOutflow(Connection port, double targetPressure, PhaseMask phases)
     {
         if (port.Name != OutPort) { return 0.0; }
-        double available = contents.LiquidVolume + (contents.Gases.IsEmpty ? 0.0 : contents.GasVolumeLiters);
+        double available = ((phases & PhaseMask.Liquid) != 0 ? contents.LiquidVolume : 0.0) +
+            ((phases & PhaseMask.Gas) != 0 && !contents.Gases.IsEmpty ? contents.GasVolumeLiters : 0.0);
         double stiffness = GasStiffness(contents.Pressure) + OverfillStiffness +
             (contents.LiquidVolume > 0.0 && Capacity > 0.0f ? FullPressure / Capacity : 0.0);
         if (stiffness <= 0.0) { return available; }
@@ -84,7 +85,7 @@ public partial class FluidContainer
         return Math.Max(0.0, (targetPressure - TopPressure) / stiffness);
     }
 
-    public FluidPacket Extract(Connection port, double liters) => contents.TakeVolume(liters);
+    public FluidPacket Extract(Connection port, double liters, PhaseMask phases) => contents.TakeVolume(liters, phases: phases);
 
     public void Insert(Connection port, FluidPacket fluid, double liters)
     {

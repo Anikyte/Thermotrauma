@@ -16,14 +16,26 @@ public interface IFluidDevice
     /// <summary>Pressure (Pa) and conductance (L/s per Pa) of the port, or false if the port is closed right now.</summary>
     bool TryGetPort(Connection port, out double pressure, out double conductance);
 
-    /// <summary>Liters that can flow out of the port before its pressure falls to <paramref name="targetPressure"/>.</summary>
-    double MaxOutflow(Connection port, double targetPressure);
+    /// <summary>
+    /// Liters of the given phases that can flow out of the port before its pressure falls to
+    /// <paramref name="targetPressure"/>.
+    /// </summary>
+    double MaxOutflow(Connection port, double targetPressure, PhaseMask phases);
 
     /// <summary>Liters that can flow into the port before its pressure rises to <paramref name="targetPressure"/>.</summary>
     double MaxInflow(Connection port, double targetPressure);
 
-    /// <summary>Removes up to <paramref name="liters"/> through an output port (measured at the port's pressure).</summary>
-    FluidPacket Extract(Connection port, double liters);
+    /// <summary>
+    /// Removes up to <paramref name="liters"/> of the given phases through an output port (measured at the port's
+    /// pressure).
+    /// </summary>
+    FluidPacket Extract(Connection port, double liters, PhaseMask phases);
+
+    /// <summary>Phases an input port takes in. The network only draws what some input on it accepts.</summary>
+    PhaseMask AcceptedPhases(Connection port) => PhaseMask.Both;
+
+    /// <summary>Called each frame on output ports with the phases the inputs on their network accept.</summary>
+    void OnNetworkPhases(Connection port, PhaseMask accepted) { }
 
     /// <summary>Takes in fluid through an input port. <paramref name="liters"/> is the volume it was drawn as.</summary>
     void Insert(Connection port, FluidPacket fluid, double liters);
@@ -172,7 +184,17 @@ public static class FluidNetwork
         }
         double totalG = open.Sum(e => e.Conductance), totalGP = open.Sum(e => e.Conductance * e.Pressure);
 
-        Transfer(open, deltaTime);
+        PhaseMask accepted = PhaseMask.None;
+        foreach (Endpoint e in open)
+        {
+            if (!IsOutlet(e.Port)) { accepted |= e.Device.AcceptedPhases(e.Port); }
+        }
+        foreach (Endpoint e in network)
+        {
+            if (IsOutlet(e.Port)) { e.Device.OnNetworkPhases(e.Port, accepted); }
+        }
+
+        Transfer(open, accepted, deltaTime);
 
         foreach (Endpoint e in network)
         {
@@ -182,8 +204,9 @@ public static class FluidNetwork
         }
     }
 
-    private static void Transfer(List<Endpoint> open, float deltaTime)
+    private static void Transfer(List<Endpoint> open, PhaseMask accepted, float deltaTime)
     {
+        if (accepted == PhaseMask.None) { return; }
         // Find the junction pressure, dropping ports that can't flow the way it would push them: inputs above it,
         // outputs below it, and anything empty or full.
         double junction = 0.0;
@@ -198,7 +221,7 @@ public static class FluidNetwork
             }
             junction = sumGP / sumG;
             int removed = open.RemoveAll(e =>
-                (e.Pressure > junction && (!IsOutlet(e.Port) || e.Device.MaxOutflow(e.Port, junction) <= 0.0)) ||
+                (e.Pressure > junction && (!IsOutlet(e.Port) || e.Device.MaxOutflow(e.Port, junction, accepted) <= 0.0)) ||
                 (e.Pressure < junction && (IsOutlet(e.Port) || e.Device.MaxInflow(e.Port, junction) <= 0.0)));
             if (removed == 0) { break; }
         }
@@ -211,7 +234,7 @@ public static class FluidNetwork
         double totalOut = 0.0, totalIn = 0.0;
         foreach (Endpoint e in sources)
         {
-            e.Transfer = Math.Min(e.Conductance * (e.Pressure - junction) * deltaTime, e.Device.MaxOutflow(e.Port, junction));
+            e.Transfer = Math.Min(e.Conductance * (e.Pressure - junction) * deltaTime, e.Device.MaxOutflow(e.Port, junction, accepted));
             totalOut += e.Transfer;
         }
         foreach (Endpoint e in sinks)
@@ -226,23 +249,47 @@ public static class FluidNetwork
         foreach (Endpoint e in sources)
         {
             double liters = e.Transfer * total / totalOut;
-            if (liters > MinTransfer) { flow.Merge(e.Device.Extract(e.Port, liters)); }
+            if (liters > MinTransfer) { flow.Merge(e.Device.Extract(e.Port, liters, accepted)); }
+        }
+        if (flow.IsEmpty) { return; }
+
+        // Each phase is shared among the inputs that take it, by how much each can take.
+        double liquidLiters = Math.Min(total, flow.Liquid.TotalLiquidVolume);
+        double gasLiters = total - liquidLiters;
+        var shares = sinks.ToDictionary(e => e, _ => (Packet: new FluidPacket(), Liters: 0.0));
+        Distribute(flow.Liquid, liquidLiters, PhaseMask.Liquid, (e, part, liters) =>
+        {
+            var share = shares[e];
+            share.Packet.Liquid.Merge(part);
+            shares[e] = (share.Packet, share.Liters + liters);
+        });
+        Distribute(flow.Gas, gasLiters, PhaseMask.Gas, (e, part, liters) =>
+        {
+            var share = shares[e];
+            share.Packet.Gas.Merge(part);
+            shares[e] = (share.Packet, share.Liters + liters);
+        });
+        foreach (var (e, share) in shares)
+        {
+            if (!share.Packet.IsEmpty) { e.Device.Insert(e.Port, share.Packet, share.Liters); }
         }
 
-        double remaining = totalIn;
-        foreach (Endpoint e in sinks)
+        void Distribute(FluidMixture phase, double liters, PhaseMask mask, Action<Endpoint, FluidMixture, double> give)
         {
-            if (flow.IsEmpty || remaining <= 0.0) { break; }
-            double fraction = e.Transfer / remaining;
-            FluidPacket share = flow.ExtractFraction(fraction);
-            remaining -= e.Transfer;
-            if (!share.IsEmpty) { e.Device.Insert(e.Port, share, e.Transfer * total / totalIn); }
-        }
-        // Rounding can leave a trace behind; never destroy fluid.
-        if (!flow.IsEmpty)
-        {
-            Endpoint largest = sinks.MaxBy(e => e.Transfer)!;
-            largest.Device.Insert(largest.Port, flow, 0.0);
+            if (phase.IsEmpty) { return; }
+            var takers = sinks.Where(e => (e.Device.AcceptedPhases(e.Port) & mask) != 0).ToList();
+            // Can't happen (only accepted phases are drawn), but never destroy fluid.
+            if (takers.Count == 0) { takers = sinks; }
+            double remaining = takers.Sum(e => e.Transfer);
+            for (int i = 0; i < takers.Count; i++)
+            {
+                Endpoint e = takers[i];
+                // The last one takes whatever rounding left.
+                double fraction = i == takers.Count - 1 || remaining <= 0.0 ? 1.0 : e.Transfer / remaining;
+                remaining -= e.Transfer;
+                give(e, phase.ExtractFraction(fraction), liters * fraction);
+                liters -= liters * fraction;
+            }
         }
     }
 }
