@@ -8,8 +8,9 @@ namespace Thermotrauma.Signals;
 /// <summary>
 /// PID controller: drives signal_out to bring signal_in to Target. The integral is clamped to the output range so
 /// it doesn't wind up, and the derivative acts on the measurement so changing the target doesn't kick the output.
-/// Use negative gains, or inverse_out, for a process where raising the output lowers the measurement.
-/// inverse_out mirrors signal_out within the output range: MinOutput + MaxOutput - output.
+/// Normally raising the output is expected to raise the measurement (like a heater's power). Turn on Reverse for a
+/// process where raising the output lowers it (like a cooler's strength): the output then rises while the
+/// measurement is above the target.
 /// </summary>
 public class PidController : ItemComponent
 {
@@ -17,11 +18,11 @@ public class PidController : ItemComponent
         InGameEditable(MinValueFloat = -999999.0f, MaxValueFloat = 999999.0f, DecimalCount = 2)]
     public float Target { get; set; }
 
-    [Serialize(1.0f, IsPropertySaveable.Yes, description: "Proportional gain.", alwaysUseInstanceValues: true),
+    [Serialize(0.02f, IsPropertySaveable.Yes, description: "Proportional gain.", alwaysUseInstanceValues: true),
         InGameEditable(MinValueFloat = -999999.0f, MaxValueFloat = 999999.0f, DecimalCount = 3)]
     public float Kp { get; set; }
 
-    [Serialize(0.0f, IsPropertySaveable.Yes, description: "Integral gain, per second.", alwaysUseInstanceValues: true),
+    [Serialize(0.2f, IsPropertySaveable.Yes, description: "Integral gain, per second.", alwaysUseInstanceValues: true),
         InGameEditable(MinValueFloat = -999999.0f, MaxValueFloat = 999999.0f, DecimalCount = 3)]
     public float Ki { get; set; }
 
@@ -36,6 +37,10 @@ public class PidController : ItemComponent
     [Serialize(100.0f, IsPropertySaveable.Yes, description: "Highest output.", alwaysUseInstanceValues: true),
         InGameEditable(MinValueFloat = -999999.0f, MaxValueFloat = 999999.0f)]
     public float MaxOutput { get; set; }
+
+    [Serialize(false, IsPropertySaveable.Yes, description: "Raising the output lowers the measurement, e.g. driving a cooler.", alwaysUseInstanceValues: true),
+        InGameEditable]
+    public bool Reverse { get; set; }
 
     private float? measurement, lastMeasurement;
     private float integral;
@@ -67,13 +72,13 @@ public class PidController : ItemComponent
         if (measurement is not float pv || deltaTime <= 0.0f) { return; }
         float low = Math.Min(MinOutput, MaxOutput), high = Math.Max(MinOutput, MaxOutput);
 
-        float error = Target - pv;
+        float sign = Reverse ? -1.0f : 1.0f;
+        float error = sign * (Target - pv);
         integral = MathHelper.Clamp(integral + Ki * error * deltaTime, low, high);
-        float derivative = lastMeasurement is float last ? -Kd * (pv - last) / deltaTime : 0.0f;
+        float derivative = lastMeasurement is float last ? -sign * Kd * (pv - last) / deltaTime : 0.0f;
         lastMeasurement = pv;
 
         float output = MathHelper.Clamp(Kp * error + integral + derivative, low, high);
         item.SendSignal(output.ToString("0.####", CultureInfo.InvariantCulture), "signal_out");
-        item.SendSignal((low + high - output).ToString("0.####", CultureInfo.InvariantCulture), "inverse_out");
     }
 }
