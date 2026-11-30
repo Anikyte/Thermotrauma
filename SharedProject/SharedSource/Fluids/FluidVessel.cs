@@ -5,14 +5,17 @@ using Barotrauma.Networking;
 
 namespace Thermotrauma.Fluids;
 
+public enum Phase { Liquid, Gas }
+
 /// <summary>
-/// A fixed volume holding a liquid pool and a gas pool at one shared temperature. The gas is ideal and fills
+/// A fixed volume holding a liquid pool and a gas pool, each at its own temperature. The gas is ideal and fills
 /// whatever the liquid doesn't. Each fluid boils or condenses toward vapor-liquid equilibrium: its partial pressure
-/// in the gas settles at its mole fraction in the liquid times its vapor pressure (Raoult's law), with the vapor
-/// pressure from the Clausius-Clapeyron equation. Boiling absorbs latent heat and condensing releases it.
+/// in the gas settles at its mole fraction in the liquid times its vapor pressure at the liquid's temperature
+/// (Raoult's law), with the vapor pressure from the Clausius-Clapeyron equation. Boiling draws latent heat from the
+/// liquid; condensing releases it into both pools. Heat also crosses the liquid surface between the two pools.
 /// The gas is held at constant volume, so energy is tracked with its constant-volume heat capacity: gas flowing in
-/// brings its flow work and heats the vessel, gas flowing out leaves the rest to expand and cool, and liquid
-/// coming in or going out compresses or expands the gas above it.
+/// brings its flow work and heats the gas, gas flowing out leaves the rest to expand and cool, and liquid coming in
+/// or going out compresses or expands the gas above it.
 /// </summary>
 public abstract class FluidVessel
 {
@@ -21,34 +24,71 @@ public abstract class FluidVessel
     /// <summary>Gas space never drops below this fraction of the volume, so pressure stays finite when full.</summary>
     public const double MinGasFraction = 0.01;
 
+    /// <summary>W per m² per K across the liquid surface, between the liquid and the gas above it.</summary>
+    public const double InterfaceConductance = 20.0;
+
     /// <summary>Fraction of the way to phase equilibrium covered per second.</summary>
     private const double PhaseRate = 4.0;
 
-    /// <summary>Most the temperature may change from boiling or condensing in one step, K. Keeps big swings stable.</summary>
+    /// <summary>Most a temperature may change from boiling or condensing in one step, K. Keeps big swings stable.</summary>
     private const double MaxPhaseTemperatureStep = 2.0;
+
+    /// <summary>A temperature change bigger than this, K, raises OnChanged for slow heating.</summary>
+    private const float NotifyThreshold = 0.2f;
 
     public FluidMixture Liquids { get; } = new();
     public FluidMixture Gases { get; } = new();
 
-    /// <summary>Kelvin. Shared by both pools.</summary>
-    public float Temperature
+    public float LiquidTemperature
     {
         get => Liquids.Temperature;
+        set => Liquids.Temperature = value;
+    }
+
+    public float GasTemperature
+    {
+        get => Gases.Temperature;
+        set => Gases.Temperature = value;
+    }
+
+    /// <summary>Kelvin: both pools averaged by heat capacity. Setting it sets both.</summary>
+    public float Temperature
+    {
+        get
+        {
+            double l = LiquidHeatCapacity, g = GasHeatCapacity;
+            if (l + g <= 0.0) { return Liquids.IsEmpty ? GasTemperature : LiquidTemperature; }
+            return (float)((l * LiquidTemperature + g * GasTemperature) / (l + g));
+        }
         set
         {
-            Liquids.Temperature = value;
-            Gases.Temperature = value;
+            LiquidTemperature = value;
+            GasTemperature = value;
         }
     }
 
+    public float TemperatureOf(Phase phase) => phase == Phase.Liquid ? LiquidTemperature : GasTemperature;
+
     public abstract double VolumeLiters { get; }
+
+    /// <summary>Area of the liquid surface in m², across which the pools exchange heat.</summary>
+    public virtual double InterfaceArea => Math.Pow(VolumeLiters / 1000.0, 2.0 / 3.0);
 
     public double LiquidVolume => Liquids.TotalLiquidVolume;
 
     public double GasVolumeLiters => Math.Max(VolumeLiters - LiquidVolume, VolumeLiters * MinGasFraction);
 
-    /// <summary>J/K of everything in the vessel: liquids at their heat capacity, the gas at constant volume.</summary>
-    public double HeatCapacity => Liquids.HeatCapacity + Gases.IsochoricHeatCapacity;
+    /// <summary>Liquid volume relative to the vessel's, 0-1.</summary>
+    public double LiquidFraction => VolumeLiters <= 0.0 ? 0.0 : Math.Clamp(LiquidVolume / VolumeLiters, 0.0, 1.0);
+
+    public double LiquidHeatCapacity => Liquids.HeatCapacity;
+
+    /// <summary>J/K of the gas at constant volume.</summary>
+    public double GasHeatCapacity => Gases.IsochoricHeatCapacity;
+
+    public double HeatCapacity => LiquidHeatCapacity + GasHeatCapacity;
+
+    public double HeatCapacityOf(Phase phase) => phase == Phase.Liquid ? LiquidHeatCapacity : GasHeatCapacity;
 
     public bool IsEmpty => Liquids.IsEmpty && Gases.IsEmpty;
 
@@ -56,32 +96,36 @@ public abstract class FluidVessel
     public double Pressure => PartialPressure(Gases.TotalMoles);
 
     public double PartialPressure(double moles)
-        => GasVolumeLiters <= 0.0 ? 0.0 : moles * GasConstant * Temperature / (GasVolumeLiters / 1000.0);
+        => GasVolumeLiters <= 0.0 ? 0.0 : moles * GasConstant * GasTemperature / (GasVolumeLiters / 1000.0);
 
     /// <summary>Moles of gas that fit in the gas space at the given pressure.</summary>
     public double MolesAtPressure(double pressure)
-        => pressure * (GasVolumeLiters / 1000.0) / (GasConstant * Math.Max(Temperature, 1.0f));
+        => pressure * (GasVolumeLiters / 1000.0) / (GasConstant * Math.Max(GasTemperature, 1.0f));
 
     protected virtual void OnChanged() { }
 
     /// <summary>
-    /// Adds fluid to a pool and finds the new shared temperature from the energy balance. Incoming gas brings its
+    /// Adds fluid to a pool and finds that pool's new temperature from the energy balance. Incoming gas brings its
     /// enthalpy (energy plus the work of pushing it in); incoming liquid does work compressing the gas.
     /// </summary>
     public void AddToPool(FluidMixture pool, FluidMixture incoming)
     {
         if (incoming.IsEmpty) { return; }
-        bool gas = pool == Gases;
-        double existing = HeatCapacity;
-        double energy = existing * Temperature + incoming.HeatCapacity * incoming.Temperature;
-        double gasVolumeBefore = GasVolumeLiters, pressureBefore = Pressure;
-        double addedCapacity = gas ? incoming.IsochoricHeatCapacity : incoming.HeatCapacity;
-
-        float temperature = Temperature;
-        pool.Merge(incoming);
-        if (!gas) { energy += CompressionWork(pressureBefore, gasVolumeBefore); }
-        if (existing + addedCapacity > 0.0) { temperature = (float)Math.Max(1.0, energy / (existing + addedCapacity)); }
-        Temperature = temperature;
+        if (pool == Gases)
+        {
+            double existing = GasHeatCapacity;
+            double energy = existing * GasTemperature + incoming.HeatCapacity * incoming.Temperature;
+            double capacity = existing + incoming.IsochoricHeatCapacity;
+            float temperature = capacity > 0.0 ? (float)Math.Max(1.0, energy / capacity) : incoming.Temperature;
+            Gases.Merge(incoming);
+            GasTemperature = temperature;
+        }
+        else
+        {
+            double gasVolumeBefore = GasVolumeLiters, pressureBefore = Pressure;
+            Liquids.Merge(incoming);
+            AddEnergy(Phase.Gas, CompressionWork(pressureBefore, gasVolumeBefore));
+        }
         OnChanged();
     }
 
@@ -89,24 +133,28 @@ public abstract class FluidVessel
     private double CompressionWork(double pressureBefore, double gasVolumeBefore)
         => pressureBefore * (gasVolumeBefore - GasVolumeLiters) / 1000.0;
 
-    /// <summary>Spreads an energy change (J) over the vessel's heat capacity.</summary>
-    private void AddEnergy(double joules)
+    /// <summary>Spreads an energy change (J) over one pool's heat capacity.</summary>
+    private void AddEnergy(Phase phase, double joules)
     {
-        double capacity = HeatCapacity;
+        double capacity = HeatCapacityOf(phase);
         if (capacity <= 0.0 || joules == 0.0) { return; }
-        Temperature = (float)Math.Max(1.0, Temperature + joules / capacity);
+        float temperature = (float)Math.Max(1.0, TemperatureOf(phase) + joules / capacity);
+        if (phase == Phase.Liquid) { LiquidTemperature = temperature; }
+        else { GasTemperature = temperature; }
     }
 
-    /// <summary>Temperature when OnChanged was last raised for slow heating, so tiny changes don't trigger syncs.</summary>
-    private float notifiedTemperature;
+    /// <summary>Temperatures when OnChanged was last raised for slow heating, so tiny changes don't trigger syncs.</summary>
+    private float notifiedLiquidTemperature, notifiedGasTemperature;
 
-    /// <summary>Adds heat from outside (J; negative removes it), e.g. conduction through walls.</summary>
-    public void AddHeat(double joules)
+    /// <summary>Adds heat from outside to one pool (J; negative removes it), e.g. conduction through walls.</summary>
+    public void AddHeat(Phase phase, double joules)
     {
-        AddEnergy(joules);
-        if (Math.Abs(Temperature - notifiedTemperature) > 0.2f)
+        AddEnergy(phase, joules);
+        if (Math.Abs(LiquidTemperature - notifiedLiquidTemperature) > NotifyThreshold ||
+            Math.Abs(GasTemperature - notifiedGasTemperature) > NotifyThreshold)
         {
-            notifiedTemperature = Temperature;
+            notifiedLiquidTemperature = LiquidTemperature;
+            notifiedGasTemperature = GasTemperature;
             OnChanged();
         }
     }
@@ -123,7 +171,7 @@ public abstract class FluidVessel
         double gasVolumeBefore = GasVolumeLiters, pressureBefore = Pressure;
         FluidMixture taken = Liquids.ExtractVolume(liters);
         if (taken.IsEmpty) { return taken; }
-        AddEnergy(CompressionWork(pressureBefore, gasVolumeBefore));
+        AddEnergy(Phase.Gas, CompressionWork(pressureBefore, gasVolumeBefore));
         OnChanged();
         return taken;
     }
@@ -134,13 +182,13 @@ public abstract class FluidVessel
     /// </summary>
     public FluidMixture TakeGas(double fraction)
     {
-        double before = HeatCapacity;
-        double energy = before * Temperature;
+        double before = GasHeatCapacity;
+        double energy = before * GasTemperature;
         FluidMixture taken = Gases.ExtractFraction(fraction);
         if (taken.IsEmpty) { return taken; }
         energy -= taken.HeatCapacity * taken.Temperature;
         double after = before - taken.IsochoricHeatCapacity;
-        if (after > 0.0) { Temperature = (float)Math.Max(1.0, energy / after); }
+        if (after > 0.0) { GasTemperature = (float)Math.Max(1.0, energy / after); }
         OnChanged();
         return taken;
     }
@@ -159,11 +207,15 @@ public abstract class FluidVessel
         return packet;
     }
 
-    /// <summary>Moves every fluid part of the way toward phase equilibrium.</summary>
+    /// <summary>
+    /// Exchanges heat across the liquid surface, then moves every fluid part of the way toward phase equilibrium.
+    /// </summary>
     /// <returns>Moles that changed phase.</returns>
     public double UpdatePhases(float deltaTime)
     {
-        if (IsEmpty || Temperature <= 0.0f) { return 0.0; }
+        if (IsEmpty) { return 0.0; }
+        HeatTransfer.Conduct(this, Phase.Liquid, this, Phase.Gas, InterfaceConductance * InterfaceArea, deltaTime);
+
         double rate = Math.Min(1.0, deltaTime * PhaseRate);
         double gasVolume = GasVolumeLiters / 1000.0;
         double moved = 0.0;
@@ -175,16 +227,20 @@ public abstract class FluidVessel
             double total = liquid + gas;
             if (total <= 0.0) { continue; }
 
-            double target = EquilibriumGas(type, total, Liquids.TotalMoles - liquid, gasVolume);
+            // Phase changes happen at the liquid surface, at the liquid's temperature; with no liquid, in the gas.
+            float surface = Liquids.IsEmpty ? GasTemperature : LiquidTemperature;
+            double target = EquilibriumGas(type, total, Liquids.TotalMoles - liquid, gasVolume, surface);
             double change = (target - gas) * rate;
 
-            // Boiling cools and condensing warms; limit the swing per step. At constant volume the vapor doesn't
-            // push anything aside, so the energy is the latent heat less the expansion work (RT per mole).
-            double latent = Math.Max(0.0, type.LatentHeatAt(Temperature) - GasConstant * Temperature);
-            double heatCapacity = HeatCapacity;
-            if (latent > 0.0 && heatCapacity > 0.0)
+            // At constant volume the vapor doesn't push anything aside, so the energy is the latent heat less the
+            // expansion work (RT per mole). Limit the temperature swing per step.
+            double latent = Math.Max(0.0, type.LatentHeatAt(surface) - GasConstant * surface);
+            double liquidCapacity = LiquidHeatCapacity, gasCapacity = GasHeatCapacity;
+            if (latent > 0.0)
             {
-                double maxChange = MaxPhaseTemperatureStep * heatCapacity / latent;
+                // Boiling cools the liquid; condensing warms both pools.
+                double capacity = change > 0.0 ? liquidCapacity : liquidCapacity + gasCapacity;
+                double maxChange = MaxPhaseTemperatureStep * capacity / latent;
                 change = Math.Clamp(change, -maxChange, maxChange);
             }
             change = Math.Clamp(change, -gas, liquid);
@@ -192,17 +248,26 @@ public abstract class FluidVessel
 
             if (change > 0.0)
             {
+                // The liquid pays the latent heat; the vapor leaves at its temperature.
+                AddEnergy(Phase.Liquid, -change * latent);
+                float vaporTemperature = LiquidTemperature;
                 Liquids.Remove(type, change);
+                double vaporCapacity = change * type.MolarIsochoricHeatCapacity;
+                GasTemperature = (float)((gasCapacity * GasTemperature + vaporCapacity * vaporTemperature) / (gasCapacity + vaporCapacity));
                 Gases.Add(type, change);
             }
             else
             {
-                Gases.Remove(type, -change);
-                Liquids.Add(type, -change);
-            }
-            if (heatCapacity > 0.0)
-            {
-                Temperature = (float)Math.Max(1.0, Temperature - change * latent / heatCapacity);
+                double condensed = -change;
+                Gases.Remove(type, condensed);
+                Liquids.Add(type, condensed, GasTemperature);
+                double heat = condensed * latent;
+                double l = LiquidHeatCapacity, g = GasHeatCapacity;
+                if (l + g > 0.0)
+                {
+                    AddEnergy(Phase.Liquid, heat * l / (l + g));
+                    AddEnergy(Phase.Gas, heat * g / (l + g));
+                }
             }
             moved += Math.Abs(change);
         }
@@ -212,28 +277,46 @@ public abstract class FluidVessel
 
     /// <summary>
     /// Moles of a fluid in the gas phase at equilibrium, with <paramref name="total"/> moles of it in the vessel and
-    /// <paramref name="otherLiquid"/> moles of other liquids it dissolves into. Solves
-    /// n_gas·RT/V = (n_liquid / (otherLiquid + n_liquid))·p_vap for n_gas.
+    /// <paramref name="otherLiquid"/> moles of other liquids it dissolves into, with the liquid surface at
+    /// <paramref name="surfaceTemperature"/>. Solves n_gas·RT_gas/V = (n_liquid / (otherLiquid + n_liquid))·p_vap.
     /// </summary>
-    private double EquilibriumGas(FluidType type, double total, double otherLiquid, double gasVolume)
+    private double EquilibriumGas(FluidType type, double total, double otherLiquid, double gasVolume, float surfaceTemperature)
     {
-        double vaporPressure = type.VaporPressure(Temperature);
+        double vaporPressure = type.VaporPressure(surfaceTemperature);
         if (double.IsPositiveInfinity(vaporPressure)) { return total; }
         if (vaporPressure <= 0.0) { return 0.0; }
-        double a = GasConstant * Temperature / gasVolume;
+        double a = GasConstant * Math.Max(GasTemperature, 1.0f) / gasVolume;
         double b = a * (otherLiquid + total) + vaporPressure;
         double discriminant = Math.Max(0.0, b * b - 4.0 * a * vaporPressure * total);
         // Smaller root of a·n² - b·n + p·total = 0, in a form that stays accurate when a is small.
         return Math.Clamp(2.0 * vaporPressure * total / (b + Math.Sqrt(discriminant)), 0.0, total);
     }
 
-    public void ReplaceWith(float temperature, IEnumerable<(Identifier, double)> liquids, IEnumerable<(Identifier, double)> gases)
+    public void ReplaceWith(float liquidTemperature, float gasTemperature, IEnumerable<(Identifier, double)> liquids, IEnumerable<(Identifier, double)> gases)
     {
         Liquids.Clear();
         Gases.Clear();
-        Temperature = temperature;
+        LiquidTemperature = liquidTemperature;
+        GasTemperature = gasTemperature;
         foreach (var (id, moles) in liquids) { if (FluidTypes.TryGet(id, out var t)) { Liquids.Add(t, moles); } }
         foreach (var (id, moles) in gases) { if (FluidTypes.TryGet(id, out var t)) { Gases.Add(t, moles); } }
+    }
+
+    private const string LiquidTemperatureAttribute = "liquidtemperature";
+    private const string GasTemperatureAttribute = "gastemperature";
+
+    /// <summary>Writes both temperatures as attributes.</summary>
+    public void WriteTemperatures(XElement element)
+    {
+        element.SetAttributeValue(LiquidTemperatureAttribute, LiquidTemperature.ToString("R", CultureInfo.InvariantCulture));
+        element.SetAttributeValue(GasTemperatureAttribute, GasTemperature.ToString("R", CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Reads temperatures written by <see cref="WriteTemperatures"/>; a missing one keeps its current value.</summary>
+    public void ReadTemperatures(XElement element)
+    {
+        LiquidTemperature = element.GetAttributeFloat(LiquidTemperatureAttribute, LiquidTemperature);
+        GasTemperature = element.GetAttributeFloat(GasTemperatureAttribute, GasTemperature);
     }
 
     public const string LiquidElementName = "Liquid";
@@ -277,7 +360,8 @@ public abstract class FluidVessel
 
     public void Write(IWriteMessage msg)
     {
-        msg.WriteSingle(Temperature);
+        msg.WriteSingle(LiquidTemperature);
+        msg.WriteSingle(GasTemperature);
         WritePool(msg, Liquids);
         WritePool(msg, Gases);
     }
@@ -286,7 +370,8 @@ public abstract class FluidVessel
     {
         Liquids.Clear();
         Gases.Clear();
-        Temperature = msg.ReadSingle();
+        LiquidTemperature = msg.ReadSingle();
+        GasTemperature = msg.ReadSingle();
         ReadPool(msg, Liquids);
         ReadPool(msg, Gases);
     }

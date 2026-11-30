@@ -35,7 +35,7 @@ public partial class FluidContainer
 
         new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.08f), layout.RectTransform), "", font: GUIStyle.SmallFont)
         {
-            TextGetter = () => $"Temperature: {Contents.Temperature:0.#} K    Mass: {(Contents.Liquids.TotalMass + Contents.Gases.TotalMass) / 1000.0:0.##} kg"
+            TextGetter = () => $"Liquid: {PoolTemperature(Contents.Liquids)}    Gas: {PoolTemperature(Contents.Gases)}    Mass: {(Contents.Liquids.TotalMass + Contents.Gases.TotalMass) / 1000.0:0.##} kg"
         };
         new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.08f), layout.RectTransform), "", font: GUIStyle.SmallFont)
         {
@@ -170,4 +170,6 @@ public partial class FluidContainer
         ReadState(msg);
         RefreshGUI();
     }
+
+    private static string PoolTemperature(FluidMixture pool) => pool.IsEmpty ? "-" : $"{pool.Temperature:0.#} K";
 }

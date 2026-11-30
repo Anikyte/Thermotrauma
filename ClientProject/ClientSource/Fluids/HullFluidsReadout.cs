@@ -25,25 +25,26 @@ public static class HullFluidsReadout
         }
 
         result.Add(($"{hull.DisplayName}", Color.White));
-        result.Add(($"Temperature: {fluids.Temperature:0.#} K", Color.White));
         result.Add(($"Pressure: {fluids.Pressure / 1000.0:0.#} kPa", Color.White));
 
         double liquid = fluids.Liquids.TotalLiquidVolume;
         double fill = fluids.VolumeLiters <= 0.0 ? 0.0 : liquid / fluids.VolumeLiters * 100.0;
-        result.Add(($"Liquid: {liquid:0} L ({fill:0.#}% full)", Color.LightBlue));
+        result.Add(($"Liquid: {liquid:0} L ({fill:0.#}% full){TemperatureText(fluids.Liquids)}", Color.LightBlue));
         foreach (var (type, _) in fluids.Liquids.Moles.OrderByDescending(kvp => fluids.Liquids.GetLiquidVolume(kvp.Key)))
         {
             result.Add(($"   {type.Name}: {fluids.Liquids.GetLiquidVolume(type) / liquid * 100.0:0.#}%", Opaque(type.Color)));
         }
 
         double gas = fluids.Gases.TotalMoles;
-        result.Add(("Gas:", Color.LightGreen));
+        result.Add(($"Gas:{TemperatureText(fluids.Gases)}", Color.LightGreen));
         foreach (var (type, moles) in fluids.Gases.Moles.OrderByDescending(kvp => kvp.Value))
         {
             result.Add(($"   {type.Name}: {moles / gas * 100.0:0.#}% ({fluids.PartialPressure(moles) / 1000.0:0.#} kPa)", Color.LightGreen));
         }
         return result;
     }
+
+    private static string TemperatureText(FluidMixture pool) => pool.IsEmpty ? "" : $", {pool.Temperature:0.#} K";
 
     private static Color Opaque(Color color)
     {

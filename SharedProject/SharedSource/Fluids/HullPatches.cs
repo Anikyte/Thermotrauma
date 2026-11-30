@@ -104,8 +104,8 @@ public static class GapGasPatch
         if (total <= 0.0) { return false; }
 
         // Moles in hull1 at equal pressure: n/V·T equal on both sides.
-        double w1 = a.GasVolumeLiters / Math.Max(a.Temperature, 1.0f);
-        double w2 = b.GasVolumeLiters / Math.Max(b.Temperature, 1.0f);
+        double w1 = a.GasVolumeLiters / Math.Max(a.GasTemperature, 1.0f);
+        double w2 = b.GasVolumeLiters / Math.Max(b.GasTemperature, 1.0f);
         double equilibrium1 = total * w1 / (w1 + w2);
 
         double rate = Math.Min(1.0, __instance.Open * GasFlowRate * deltaTime);

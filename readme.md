@@ -19,11 +19,14 @@ A reasonably skilled and serious crew can easily blitz through 90% of the campai
 * * * Heat exchangers
 * * * Electric Room heaters
 * * * Radiators
+* * * Inline thermostat
+* * * Inline Barostat
 * * * solid liquid seperator
 * * * Seperate fluid combiners and splitters
 * * * Intakes and outlets come in three varieties, liquid only, gas only, dual use
 * * Phase transitions
 * * * Temperature/pressure (done)
+* * * * Thermal conductance based on material properties
 * * * * Explosion/implosions
 * * * * * Damage on rapid pressure change
 * * * * Temp/pressure interactions
@@ -39,16 +42,28 @@ A reasonably skilled and serious crew can easily blitz through 90% of the campai
 * * New signal components 
 * * * PID controller
 * * * Programmable CPU
+* * * Thermostat
+* * * Barostat
+* * * Boiling point computer
 * Realistic Radiation
 * * Reactor overhaul
 * * * Reactor just heats fluids
 * * * Seperate turbine requiring high pressure gas to run
 * * Realistic nuclear fission/fusion pathways
+* Realistic sonar
+* * Sonar tiles
+* * Sonar computer
+* * Sonar damage
+* * Increased power consumption during pings
 * Symptom based medical system
 * * Frostbite/hypothermia
 * * Asphyxiation
 * Biome overhaul
+* * Ballast flora overhaul
+* * Sinking divers
+* * * Bouyancy equipment
 * Boss overhaul
 * Surface, air, and space areas
 * * Flying machines
 * * Aero/Hydrodynamics
+* Achievements

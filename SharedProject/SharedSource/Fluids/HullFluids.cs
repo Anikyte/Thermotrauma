@@ -6,7 +6,7 @@ using Barotrauma;
 namespace Thermotrauma.Fluids;
 
 /// <summary>
-/// Fluid state of a hull: a liquid pool and a gas pool at one shared temperature, with phase changes between them.
+/// Fluid state of a hull: a liquid pool and a gas pool, each at its own temperature, with phase changes between them.
 /// Vanilla still simulates the water level and breathable oxygen. The liquid pool is kept equal to vanilla water,
 /// and vanilla oxygen is kept equal to the O₂ in the gas pool.
 /// </summary>
@@ -30,6 +30,8 @@ public sealed partial class HullFluids : FluidVessel
     public Hull Hull { get; }
 
     public override double VolumeLiters => Hull.Volume * FluidNetwork.LitersPerHullUnit;
+
+    public override double InterfaceArea => Hull.Rect.Width * Physics.DisplayToRealWorldRatio;
 
     /// <summary>Pressure at a world height: gas pressure, plus the weight of the liquid above if submerged.</summary>
     public double PressureAt(float worldY)
@@ -59,23 +61,17 @@ public sealed partial class HullFluids : FluidVessel
     {
         Liquids.Clear();
         Gases.Clear();
-        Temperature = DefaultTemperature;
+        LiquidTemperature = FluidNetwork.AmbientTemperature;
+        GasTemperature = DefaultTemperature;
 
         // Water first, so the air fills only the space above it.
         FluidType sea = FluidNetwork.SeaFluid;
         Liquids.Add(sea, Hull.WaterVolume * FluidNetwork.LitersPerHullUnit * sea.MolesPerLiter);
 
         double oxygen = Hull.Oxygen * MolesO2PerOxygenUnit;
-        double total = StandardPressure * (GasVolumeLiters / 1000.0) / (GasConstant * Temperature);
+        double total = StandardPressure * (GasVolumeLiters / 1000.0) / (GasConstant * GasTemperature);
         Gases.Add(FluidTypes.Oxygen, oxygen);
         Gases.Add(FluidTypes.Nitrogen, Math.Max(0.0, total - oxygen));
-
-        // The water is at sea temperature, the air at room temperature; they share whatever they mix to.
-        double liquidHeat = Liquids.HeatCapacity, gasHeat = Gases.HeatCapacity;
-        if (liquidHeat + gasHeat > 0.0)
-        {
-            Temperature = (float)((liquidHeat * FluidNetwork.AmbientTemperature + gasHeat * DefaultTemperature) / (liquidHeat + gasHeat));
-        }
 
         lastOxygen = Hull.Oxygen;
     }
@@ -163,8 +159,8 @@ public sealed partial class HullFluids : FluidVessel
 
     public void Save(XElement hullElement)
     {
-        var element = new XElement(ElementName,
-            new XAttribute("temperature", Temperature.ToString("R", CultureInfo.InvariantCulture)));
+        var element = new XElement(ElementName);
+        WriteTemperatures(element);
         WritePools(element);
         hullElement.Add(element);
     }
@@ -176,12 +172,14 @@ public sealed partial class HullFluids : FluidVessel
         HullFluids fluids = Get(hull);
         fluids.Liquids.Clear();
         fluids.Gases.Clear();
+        // Saves from before the pools had separate temperatures have one shared "temperature".
         fluids.Temperature = element.GetAttributeFloat("temperature", DefaultTemperature);
+        fluids.ReadTemperatures(element);
         fluids.ReadPools(element);
         fluids.lastOxygen = hull.Oxygen;
     }
 
     /// <summary>Replaces the state with one received from the server.</summary>
-    public void ApplySync(float temperature, IEnumerable<(Identifier, float)> liquids, IEnumerable<(Identifier, float)> gases)
-        => ReplaceWith(temperature, liquids.Select(l => (l.Item1, (double)l.Item2)), gases.Select(g => (g.Item1, (double)g.Item2)));
+    public void ApplySync(float liquidTemperature, float gasTemperature, IEnumerable<(Identifier, float)> liquids, IEnumerable<(Identifier, float)> gases)
+        => ReplaceWith(liquidTemperature, gasTemperature, liquids.Select(l => (l.Item1, (double)l.Item2)), gases.Select(g => (g.Item1, (double)g.Item2)));
 }

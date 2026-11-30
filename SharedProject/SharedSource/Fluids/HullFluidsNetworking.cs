@@ -15,7 +15,8 @@ public readonly record struct FluidAmount(Identifier Fluid, float Moles) : INetS
 [NetworkSerialize]
 public readonly record struct HullFluidsMessage(
     ushort HullId,
-    float Temperature,
+    float LiquidTemperature,
+    float GasTemperature,
     ImmutableArray<FluidAmount> Liquids,
     ImmutableArray<FluidAmount> Gases) : INetSerializableStruct;
 
@@ -23,7 +24,8 @@ public sealed partial class HullFluids
 {
     public HullFluidsMessage ToMessage() => new(
         Hull.ID,
-        Temperature,
+        LiquidTemperature,
+        GasTemperature,
         ToAmounts(Liquids),
         ToAmounts(Gases));
 

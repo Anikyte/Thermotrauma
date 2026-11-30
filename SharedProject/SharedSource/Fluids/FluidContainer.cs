@@ -34,6 +34,7 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
     {
         public FluidContainer? Owner;
         public override double VolumeLiters => Owner?.Capacity ?? 0.0;
+        public override double InterfaceArea => Owner == null ? 0.0 : Owner.item.Rect.Width * Physics.DisplayToRealWorldRatio;
         protected override void OnChanged() => Owner?.OnContentsChanged();
     }
 
@@ -98,7 +99,7 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
         double free = Math.Max(0.0, Capacity - contents.LiquidVolume);
         double added = Math.Min(moles, free * type.MolesPerLiter);
         if (added <= 0.0) { return 0.0; }
-        var fluid = new FluidMixture { Temperature = contents.Temperature };
+        var fluid = new FluidMixture { Temperature = contents.LiquidTemperature };
         fluid.Add(type, added);
         contents.AddToPool(contents.Liquids, fluid);
         return added;
@@ -200,19 +201,8 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
         }
     }
 
-    /// <summary>Heat slowly leaks through the shell to the hull around the tank, or to the sea.</summary>
-    private void ExchangeHeat(float deltaTime)
-    {
-        double conductance = HeatTransfer.TankConductance * HeatTransfer.ShellArea(item);
-        if (item.CurrentHull is Hull hull)
-        {
-            HeatTransfer.Conduct(contents, HullFluids.Get(hull), conductance, deltaTime);
-        }
-        else
-        {
-            HeatTransfer.ConductToSea(contents, conductance, deltaTime);
-        }
-    }
+    /// <summary>Heat leaks through the shell to the hull around the tank, or to the sea; faster when submerged.</summary>
+    private void ExchangeHeat(float deltaTime) => HeatTransfer.ConductThroughShell(item, contents, deltaTime);
 
     partial void RefreshGUI();
 
@@ -226,6 +216,7 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
     {
         XElement componentElement = base.Save(parentElement);
         var contentsElement = new XElement(ContentsElementName);
+        contents.WriteTemperatures(contentsElement);
         contents.WritePools(contentsElement);
         componentElement.Add(contentsElement);
         return componentElement;
@@ -236,10 +227,9 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
         base.Load(componentElement, usePrefabValues, idRemap, isItemSwap);
         XElement? contentsElement = componentElement?.Element.Element(ContentsElementName);
         if (contentsElement == null) { return; }
-        float temperature = contents.Temperature;
         contents.Liquids.Clear();
         contents.Gases.Clear();
-        contents.Temperature = temperature;
+        contents.ReadTemperatures(contentsElement);
         ReadFluids(contentsElement, contents);
         RefreshGUI();
     }
