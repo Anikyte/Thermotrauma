@@ -17,4 +17,10 @@
   <connection.pressureout>pressure_out</connection.pressureout>
   <connection.reset>reset</connection.reset>
   <connection.setproportion>set_proportion</connection.setproportion>
+  <connection.fluiddrain>fluid_drain</connection.fluiddrain>
+  <connection.fillout>fill_out</connection.fillout>
+  <connection.fluidcoolantin>fluid_coolant_in</connection.fluidcoolantin>
+  <connection.fluidcoolantout>fluid_coolant_out</connection.fluidcoolantout>
+  <connection.fluidairin>fluid_air_in</connection.fluidairin>
+  <connection.fluidairout>fluid_air_out</connection.fluidairout>
 </infotexts>

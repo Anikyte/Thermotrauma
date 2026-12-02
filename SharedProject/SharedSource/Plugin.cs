@@ -29,6 +29,8 @@ public partial class Plugin : IBarotraumaPlugin
         ItemComponentRegistrar.RegisterItemComponent<InlineHeatExchanger>();
         ItemComponentRegistrar.RegisterItemComponent<FluidSensor>();
         ItemComponentRegistrar.RegisterItemComponent<RoomSensor>();
+        ItemComponentRegistrar.RegisterItemComponent<CondenserScrubber>();
+        ItemComponentRegistrar.RegisterItemComponent<ChemicalScrubber>();
         ItemComponentRegistrar.RegisterItemComponent<Signals.PidController>();
         HarmonyProvider.PatchAll();
         GameNetwork.RegisterNetworkHeaders<ThermoNetHeader>();

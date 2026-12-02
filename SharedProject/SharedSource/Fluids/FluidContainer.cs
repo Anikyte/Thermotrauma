@@ -16,13 +16,15 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
 {
     public enum ContainerAction : byte { Add, Drain, Empty, Open, Close }
 
-    public readonly record struct ContainerActionEventData(ContainerAction Action, Identifier Fluid) : IEventData;
+    /// <param name="Liters">Liquid volume to add or drain.</param>
+    /// <param name="Temperature">Temperature of added fluid, K.</param>
+    public readonly record struct ContainerActionEventData(ContainerAction Action, Identifier Fluid, float Liters, float Temperature) : IEventData;
 
     public const string InPort = "fluid_in";
     public const string OutPort = "fluid_out";
 
-    /// <summary>Fraction of capacity added or drained by the debug controls.</summary>
-    private const double DebugStep = 0.1;
+    /// <summary>Highest temperature the debug controls can add fluid at, K.</summary>
+    public const float MaxDebugTemperature = 5000.0f;
 
     /// <summary>Fraction of the gas imbalance with the surroundings evened out per second while open.</summary>
     private const double VentRate = 2.0;
@@ -91,15 +93,18 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
 #endif
     }
 
-    /// <summary>Adds liquid, up to the free liquid volume.</summary>
+    /// <summary>
+    /// Adds fluid as liquid, up to the free liquid volume, at the given temperature (the liquid's if not given).
+    /// If it's above its boiling point it boils off on its own.
+    /// </summary>
     /// <returns>Moles actually added.</returns>
-    public double TryAdd(FluidType type, double moles)
+    public double TryAdd(FluidType type, double moles, float? temperature = null)
     {
         if (!HullSim.IsAuthority) { return 0.0; }
         double free = Math.Max(0.0, Capacity - contents.LiquidVolume);
         double added = Math.Min(moles, free * type.MolesPerLiter);
         if (added <= 0.0) { return 0.0; }
-        var fluid = new FluidMixture { Temperature = contents.LiquidTemperature };
+        var fluid = new FluidMixture { Temperature = temperature ?? (contents.Liquids.IsEmpty ? contents.GasTemperature : contents.LiquidTemperature) };
         fluid.Add(type, added);
         contents.AddToPool(contents.Liquids, fluid);
         return added;
@@ -133,16 +138,19 @@ public partial class FluidContainer : ItemComponent, IServerSerializable, IClien
         }
     }
 
-    public void ApplyAction(ContainerAction action, FluidType? type)
+    /// <param name="liters">Liquid volume to add or drain.</param>
+    /// <param name="temperature">Temperature of added fluid, K.</param>
+    public void ApplyAction(ContainerAction action, FluidType? type, float liters = 0.0f, float temperature = FluidNetwork.AmbientTemperature)
     {
-        double step = Capacity * DebugStep;
+        liters = float.IsFinite(liters) ? Math.Max(0.0f, liters) : 0.0f;
+        temperature = float.IsFinite(temperature) ? Math.Clamp(temperature, 1.0f, MaxDebugTemperature) : FluidNetwork.AmbientTemperature;
         switch (action)
         {
             case ContainerAction.Add when type != null && DebugControls:
-                TryAdd(type, step * type.MolesPerLiter);
+                TryAdd(type, liters * type.MolesPerLiter, temperature);
                 break;
             case ContainerAction.Drain when type != null && DebugControls:
-                Remove(type, step * type.MolesPerLiter);
+                Remove(type, liters * type.MolesPerLiter);
                 break;
             case ContainerAction.Empty when DebugControls:
                 Empty();

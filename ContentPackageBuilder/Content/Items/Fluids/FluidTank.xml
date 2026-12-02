@@ -3,8 +3,8 @@
   <!-- Test item for the FluidContainer component -->
   <Item name="Test Fluid Tank" identifier="testfluidtank" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true">
     <Sprite texture="Content/Items/Pump/Pumps.png" depth="0.8" sourcerect="1,264,133,89" origin="0.5,0.5" />
-    <FluidContainer canbeselected="true" msg="ItemMsgInteractSelect" capacity="20000" temperature="94" debugcontrols="true">
-      <GuiFrame relativesize="0.25,0.35" minsize="420,380" anchor="Center" style="ItemUI" />
+    <FluidContainer canbeselected="true" msg="ItemMsgInteractSelect" capacity="20000" temperature="94" debugcontrols="true" cantoggleopen="true" open="false">
+      <GuiFrame relativesize="0.28,0.45" minsize="460,480" anchor="Center" style="ItemUI" />
       <Liquid identifier="methane" moles="5000" />
     </FluidContainer>
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
@@ -12,11 +12,12 @@
       <RequiredItem items="screwdriver" type="Equipped" />
       <input name="fluid_in" displayname="connection.fluidin" />
       <output name="fluid_out" displayname="connection.fluidout" />
+      <input name="set_open" displayname="connection.setopen" />
     </ConnectionPanel>
   </Item>
   <!-- Storage tank. Fills through fluid_in at the top, drains through fluid_out at the bottom (liquid first, then gas). Closed it's sealed; open, it vents gas to and from the room, the room's pressure acts on it, and overfilling spills into the room. -->
-  <Item name="Fluid Tank" identifier="fluidtank" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true">
-    <Sprite texture="Content/Items/Pump/Pumps.png" depth="0.8" sourcerect="1,264,133,89" origin="0.5,0.5" />
+  <Item name="Fluid Tank" identifier="fluidtank" category="Machine" scale="0.25" linkable="false" allowrotatingineditor="true">
+    <sprite texture="Content/Map/Outposts/Art/MiningMachine.png" sourcerect="0,32,832,320" depth="0.8" premultiplyalpha="false" origin="0.5,0.5" />
     <FluidContainer canbeselected="true" msg="ItemMsgInteractSelect" capacity="5000" temperature="94" cantoggleopen="true" open="false">
       <GuiFrame relativesize="0.25,0.35" minsize="420,340" anchor="Center" style="ItemUI" />
     </FluidContainer>

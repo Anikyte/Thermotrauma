@@ -14,10 +14,12 @@ public partial class FluidContainer
     {
         var action = (ContainerAction)msg.ReadByte();
         Identifier fluid = msg.ReadIdentifier();
+        float liters = msg.ReadSingle();
+        float temperature = msg.ReadSingle();
 
         if (item.CanClientAccess(c))
         {
-            ApplyAction(action, FluidTypes.Get(fluid));
+            ApplyAction(action, FluidTypes.Get(fluid), liters, temperature);
         }
 
         // Always resync so a rejected client is corrected.

@@ -14,16 +14,20 @@ A reasonably skilled and serious crew can easily blitz through 90% of the campai
 * * * Pipe node failure points
 * * Fluids in hulls (done)
 * * Fluid devices
-* * * Scrubbers
+* * * Scrubbers (done)
+* * * * Sabatier device
 * * * Fractioning towers
-* * * Heat exchangers
+* * * Heat exchangers (done)
 * * * Electric Room heaters
-* * * Radiators
-* * * Inline thermostat
-* * * Inline Barostat
+* * * Radiators (done)
+* * * Inline thermostat (done)
+* * * Inline Barostat (done)
 * * * solid liquid seperator
-* * * Seperate fluid combiners and splitters
-* * * Intakes and outlets come in three varieties, liquid only, gas only, dual use
+* * * Seperate fluid combiners and splitters (done)
+* * * Intakes and outlets come in three varieties, liquid only, gas only, dual use (done)
+* * * Pressure regulator
+* * Breathing
+* * * Air safety monitor 
 * * Phase transitions
 * * * Temperature/pressure (done)
 * * * * Thermal conductance based on material properties
@@ -31,7 +35,6 @@ A reasonably skilled and serious crew can easily blitz through 90% of the campai
 * * * * * Damage on rapid pressure change
 * * * * Temp/pressure interactions
 * * * * Temp/pressure signal components
-* * * Cavitation(?)
 * * * Solids
 * Item dynamics
 * * New manufacturing pipelines
@@ -40,7 +43,7 @@ A reasonably skilled and serious crew can easily blitz through 90% of the campai
 * * Full circuits (maybe)
 * * RF system
 * * New signal components 
-* * * PID controller
+* * * PID controller (done)
 * * * Programmable CPU
 * * * Thermostat
 * * * Barostat

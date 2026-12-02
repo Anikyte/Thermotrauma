@@ -159,6 +159,15 @@ public abstract class FluidVessel
         }
     }
 
+    /// <summary>Removes moles of one gas, leaving the rest of the gas at its temperature.</summary>
+    /// <returns>The amount actually removed.</returns>
+    public double RemoveGas(FluidType type, double moles)
+    {
+        double removed = Gases.Remove(type, moles);
+        if (removed > 0.0) { OnChanged(); }
+        return removed;
+    }
+
     public void Add(FluidPacket packet)
     {
         AddToPool(Liquids, packet.Liquid);
@@ -376,7 +385,7 @@ public abstract class FluidVessel
         ReadPool(msg, Gases);
     }
 
-    private static void WritePool(IWriteMessage msg, FluidMixture pool)
+    public static void WritePool(IWriteMessage msg, FluidMixture pool)
     {
         msg.WriteVariableUInt32((uint)pool.Moles.Count);
         foreach (var (type, moles) in pool.Moles)
@@ -386,7 +395,7 @@ public abstract class FluidVessel
         }
     }
 
-    private static void ReadPool(IReadMessage msg, FluidMixture pool)
+    public static void ReadPool(IReadMessage msg, FluidMixture pool)
     {
         uint count = msg.ReadVariableUInt32();
         for (int i = 0; i < count; i++)

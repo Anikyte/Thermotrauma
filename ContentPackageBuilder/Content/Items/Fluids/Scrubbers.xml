@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!-- Passive cold trap with two loops, both driven by pumps: coolant through fluid_coolant_in/out chills coils, air through
+       fluid_air_in/out passes over them, and whatever condenses collects in a tank that empties through fluid_drain.
+       fill_out is the tank's fill, 0-100. Plugin code (CondenserScrubber). -->
+  <Item name="Condenser Scrubber" identifier="condenserscrubber" category="Machine" scale="0.5" linkable="false" spritecolor="170,210,255,255"
+        description="Passes air over coils chilled by coolant. Anything that condenses at the coil temperature collects in an internal tank, to be drained. Pump both the coolant and the air through it.">
+    <sprite texture="Content/Map/Outposts/Art/Shop.png" sourcerect="96,481,127,119" depth="0.8" premultiplyalpha="false" origin="0.5,0.5" />
+    <CondenserScrubber coolantconductance="20" airconductance="50" drainconductance="5" effectiveness="0.95" capacity="50" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.22,0.28" minsize="380,300" anchor="Center" style="ItemUI" />
+    </CondenserScrubber>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_coolant_in" displayname="connection.fluidcoolantin" />
+      <output name="fluid_coolant_out" displayname="connection.fluidcoolantout" />
+      <input name="fluid_air_in" displayname="connection.fluidairin" />
+      <output name="fluid_air_out" displayname="connection.fluidairout" />
+      <output name="fluid_drain" displayname="connection.fluiddrain" />
+      <output name="fill_out" displayname="connection.fillout" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Blows room air through lithium, which binds CO2 and nothing else. Used-up lithium becomes waste.
+       Plugin code (ChemicalScrubber). -->
+  <Item name="Chemical Scrubber" identifier="chemicalscrubber" category="Machine" scale="0.5" linkable="false" spritecolor="255,230,190,255"
+        description="Blows the room's air through lithium, which binds carbon dioxide. Spent lithium turns into waste.">
+    <sprite texture="Content/Map/Outposts/Art/Shop.png" sourcerect="96,481,127,119" depth="0.8" premultiplyalpha="false" origin="0.5,0.5" />
+    <ChemicalScrubber powerconsumption="100" minvoltage="0.3" absorbs="carbondioxide" reagent="lithium" waste="waste" molesperreagent="50" airflow="2000" effectiveness="0.95" reactionheat="90000" />
+    <ItemContainer capacity="3" maxstacksize="1" canbeselected="true" hideitems="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.2,0.15" anchor="Center" style="ItemUI" />
+      <Containable items="lithium,waste" excludebroken="false" />
+    </ItemContainer>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- General waste: spent reagents and other leftovers with no further use. Pure XML. -->
+  <Item name="Waste" identifier="waste" category="Material" maxstacksize="32" maxstacksizecharacterinventory="8" Tags="smallitem,waste" canbepicked="true" scale="0.5"
+        spritecolor="140,130,110,255" inventoryiconcolor="140,130,110,255" impactsoundtag="impact_metal_light"
+        description="Spent material with no further use.">
+    <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="0,192,64,64" />
+    <Sprite texture="Content/Items/Materials/Minerals.png" sourcerect="3,7,24,44" depth="0.55" origin="0.5,0.5" />
+    <Body width="27" height="47" density="15" />
+    <Holdable canBeCombined="true" removeOnCombined="true" slots="Any,RightHand,LeftHand" handle1="0,0" msg="ItemMsgPickUpSelect" />
+  </Item>
+</Items>

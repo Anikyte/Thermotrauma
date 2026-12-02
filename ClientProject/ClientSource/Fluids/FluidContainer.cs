@@ -9,6 +9,7 @@ public partial class FluidContainer
     private GUIProgressBar? fillBar;
     private GUIListBox? contentsList;
     private GUIDropDown? fluidDropDown;
+    private GUINumberInput? amountInput, temperatureInput;
 
     public override bool RecreateGUIOnResolutionChange => true;
 
@@ -82,6 +83,30 @@ public partial class FluidContainer
             AddDebugButton(controls, "Add", ContainerAction.Add);
             AddDebugButton(controls, "Drain", ContainerAction.Drain);
             AddDebugButton(controls, "Empty", ContainerAction.Empty);
+
+            var settings = new GUILayoutGroup(new RectTransform(new Vector2(1.0f, 0.12f), layout.RectTransform), isHorizontal: true)
+            {
+                Stretch = true,
+                RelativeSpacing = 0.02f
+            };
+            new GUITextBlock(new RectTransform(new Vector2(0.2f, 1.0f), settings.RectTransform), "Amount (L)", font: GUIStyle.SmallFont);
+            amountInput = new GUINumberInput(new RectTransform(new Vector2(0.3f, 1.0f), settings.RectTransform), NumberType.Float)
+            {
+                MinValueFloat = 0.0f,
+                MaxValueFloat = Capacity,
+                ValueStep = Math.Max(1.0f, Capacity * 0.01f),
+                DecimalsToDisplay = 1,
+                FloatValue = Capacity * 0.1f
+            };
+            new GUITextBlock(new RectTransform(new Vector2(0.2f, 1.0f), settings.RectTransform), "Temp (K)", font: GUIStyle.SmallFont);
+            temperatureInput = new GUINumberInput(new RectTransform(new Vector2(0.3f, 1.0f), settings.RectTransform), NumberType.Float)
+            {
+                MinValueFloat = 1.0f,
+                MaxValueFloat = MaxDebugTemperature,
+                ValueStep = 10.0f,
+                DecimalsToDisplay = 1,
+                FloatValue = FluidNetwork.AmbientTemperature
+            };
         }
 
         RefreshGUI();
@@ -101,13 +126,15 @@ public partial class FluidContainer
 
     private void RequestAction(ContainerAction action, FluidType? type)
     {
+        float liters = amountInput?.FloatValue ?? 0.0f;
+        float temperature = temperatureInput?.FloatValue ?? FluidNetwork.AmbientTemperature;
         if (GameMain.Client != null)
         {
-            item.CreateClientEvent(this, new ContainerActionEventData(action, type?.Identifier ?? Identifier.Empty));
+            item.CreateClientEvent(this, new ContainerActionEventData(action, type?.Identifier ?? Identifier.Empty, liters, temperature));
         }
         else
         {
-            ApplyAction(action, type);
+            ApplyAction(action, type, liters, temperature);
         }
     }
 
@@ -159,10 +186,12 @@ public partial class FluidContainer
         if (!TryExtractEventData(extraData, out ContainerActionEventData data))
         {
             // No-op on the server: Add without a fluid type does nothing.
-            data = new ContainerActionEventData(ContainerAction.Add, Identifier.Empty);
+            data = new ContainerActionEventData(ContainerAction.Add, Identifier.Empty, 0.0f, FluidNetwork.AmbientTemperature);
         }
         msg.WriteByte((byte)data.Action);
         msg.WriteIdentifier(data.Fluid);
+        msg.WriteSingle(data.Liters);
+        msg.WriteSingle(data.Temperature);
     }
 
     public void ClientEventRead(IReadMessage msg, float sendingTime)

@@ -2,7 +2,7 @@
 <Items>
   <!-- Inline, fluid_in to fluid_out. Each frame the fluid passing through exchanges heat as if mixed with the surroundings: the room's liquid if submerged, its gas otherwise, or the sea outside. At 100% Proportion it leaves at the temperature they'd mix to. set_proportion sets it by signal. Plugin code (HeatExchanger). -->
   <Item name="Heat Exchanger" identifier="heatexchanger" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="170,180,195,255">
-    <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,262,132,72" depth="0.8" origin="0.5,0.5" />
+    <sprite texture="Content/Map/Outposts/Art/HumanResourcesAssets.png" sourcerect="864,320,144,96" depth="0.8" premultiplyalpha="false" origin="0.5,0.5" />
     <HeatExchanger flowconductance="20" proportion="80" canbeselected="true" msg="ItemMsgInteractSelect" />
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
@@ -15,7 +15,7 @@
 
   <!-- Two separate lines, 1 and 2. Each frame they exchange heat as if mixed: at 100% Proportion both leave at the temperature they'd mix to. set_proportion sets it by signal. Plugin code (InlineHeatExchanger). -->
   <Item name="Inline Heat Exchanger" identifier="inlineheatexchanger" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="220,170,255,255">
-    <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,262,132,72" depth="0.8" origin="0.5,0.5" />
+    <sprite texture="Content/Map/Outposts/Art/HumanResourcesAssets.png" sourcerect="864,320,144,96" depth="0.8" premultiplyalpha="false" origin="0.5,0.5" />
     <InlineHeatExchanger flowconductance="20" proportion="80" canbeselected="true" msg="ItemMsgInteractSelect" />
     <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
