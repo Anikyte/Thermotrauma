@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!-- Vanilla oxygen generators rebuilt as electrolysers: water in through fluid_water_in, oxygen and hydrogen out of separate ports under pressure. The big one supports about 16 people, the shuttle one about 6. Plugin code (Electrolyser). -->
+  <Override>
+    <Item name="" identifier="oxygenerator" nameidentifier="electrolyser" tags="oxygengenerator,largeswappabledevice" category="Machine" linkable="false" damagedbyexplosions="true" explosiondamagemultiplier="0.2" scale="0.5">
+      <SwappableItem price="3000" replacementonuninstall="devicehardpoint" origin="208,384" swapidentifier="swapdevice" blockedsubmarinetypes="Player">
+        <SchematicSprite texture="Content/Items/Reactor/device_schematics.png" sourcerect="301,216,300,305" />
+      </SwappableItem>
+      <UpgradePreviewSprite scale="2.5" texture="Content/UI/WeaponUI.png" sourcerect="384,960,64,64" origin="0.5,0.45" />
+      <Upgrade gameversion="0.10.0.0" scale="*0.5" />
+      <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.8" origin="0.5,0.5" sourcerect="0,0,416,384" />
+      <BrokenSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="416,0,416,384" origin="0.5,0.5" depth="0.8" maxcondition="80" fadein="true" />
+      <BrokenSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="0,400,416,384" origin="0.5,0.5" depth="0.8" maxcondition="0" />
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="416,400,416,48" depth="0.824" origin="0.5,4.0" offset="0,25" offsetanim="Sine" offsetanimspeed="0.5">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <!-- bellow parts from top to bottom -->
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="416,480,416,32" depth="0.82" origin="0.5,5.2" offset="0,25" offsetanim="Sine" offsetanimspeed="0.5">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="416,480,416,32" depth="0.821" origin="0.5,4.7" offset="1,18" offsetanim="Sine" offsetanimspeed="0.5">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="416,480,416,32" depth="0.822" origin="0.5,4.2" offset="2,10" offsetanim="Sine" offsetanimspeed="0.5">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="416,480,416,32" depth="0.823" origin="0.5,3.7" offset="1,5" offsetanim="Sine" offsetanimspeed="0.5">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <!-- tube -->
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="416,656,416,112" depth="0.824" origin="0.5,0.8" offset="0,5" offsetanim="Sine" offsetanimspeed="0.5">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <LightComponent range="140.0" lightcolor="255,184,108,193" powerconsumption="5" IsOn="false" castshadows="false" allowingameediting="false" />
+
+      <Electrolyser powerconsumption="1120" minvoltage="0.5" outputpressure="3000" buffervolume="50" watercapacity="100" canbeselected="true" msg="ItemMsgInteractSelect">
+        <GuiFrame relativesize="0.25,0.3" minsize="420,320" anchor="Center" style="ItemUI" />
+        <poweronsound file="Content/Items/PowerOnLight2.ogg" range="1500" loop="false" />
+        <sound file="Content/Items/OxygenGenerator/OxygenGenerator.ogg" type="OnActive" range="1000.0" volumeproperty="CurrFlow" volume="0.01" loop="true" />
+        <StatusEffect type="OnFire" target="This" Condition="-0.5" statuseffecttags="onfire" duration="10" stackable="false" />
+        <StatusEffect type="OnBroken" targettype="This" disabledeltatime="true">
+          <sound file="Content/Items/Weapons/ExplosionMedium1.ogg" range="3000" />
+          <sound file="Content/Items/Weapons/ExplosionMedium2.ogg" range="3000" />
+          <sound file="Content/Items/Weapons/ExplosionMedium3.ogg" range="3000" />
+          <Explosion range="50" stun="0" force="3.0" flames="false" shockwave="false" sparks="true" debris="true" underwaterbubble="false" />
+        </StatusEffect>
+        <StatusEffect type="OnBroken" target="This">
+          <sound file="Content/Items/Weapons/ExplosionDebris3.ogg" range="2000" />
+        </StatusEffect>
+      </Electrolyser>
+
+      <trigger />
+
+
+      <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+        <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+        <RequiredItem items="screwdriver" type="Equipped" />
+        <input name="power_in" displayname="connection.powerin" />
+        <input name="fluid_water_in" displayname="connection.fluidwaterin" />
+        <output name="fluid_oxygen_out" displayname="connection.fluidoxygenout" />
+        <output name="fluid_hydrogen_out" displayname="connection.fluidhydrogenout" />
+        <output name="condition_out" displayname="connection.conditionout" />
+      </ConnectionPanel>
+
+      <Repairable selectkey="Action" header="mechanicalrepairsheader" deteriorationspeed="0.125" mindeteriorationdelay="120" maxdeteriorationdelay="750" mindeteriorationcondition="0" RepairThreshold="80" fixDurationHighSkill="5" fixDurationLowSkill="25" msg="ItemMsgRepairWrench" hudpriority="10">
+        <GuiFrame relativesize="0.2,0.16" minsize="400,180" maxsize="480,280" anchor="Center" relativeoffset="0.0,0.27" style="ItemUI" />
+        <RequiredSkill identifier="mechanical" level="55" />
+        <RequiredItem items="wrench" type="equipped" />
+        <ParticleEmitter particle="damagebubbles" particlespersecond="2" scalemin="0.5" scalemax="1.5" anglemax="360" velocitymin="-10" velocitymax="10" mincondition="0.0" maxcondition="50.0" />
+        <ParticleEmitter particle="smoke" particlespersecond="2" scalemin="1" scalemax="2.5" anglemax="360" velocitymin="-50" velocitymax="50" mincondition="15.0" maxcondition="50.0" />
+        <ParticleEmitter particle="heavysmoke" particlespersecond="2" scalemin="1.0" scalemax="2.5" anglemax="360" distancemax="60" mincondition="0.0" maxcondition="15.0" />
+        <StatusEffect type="OnFailure" target="Character" targetlimbs="LeftHand,RightHand" AllowWhenBroken="true">
+          <Sound file="Content/Items/MechanicalRepairFail.ogg" range="1000" />
+          <Affliction identifier="lacerations" strength="5" />
+          <Affliction identifier="stun" strength="4" />
+        </StatusEffect>
+      </Repairable>
+    </Item>
+
+    <Item name="" identifier="shuttleoxygenerator" nameidentifier="shuttleelectrolyser" tags="oxygengenerator" category="Machine" linkable="false" scale="0.5">
+      <Upgrade gameversion="0.10.0.0" scale="*0.5" />
+      <UpgradePreviewSprite texture="Content/UI/WeaponUI.png" sourcerect="384,960,64,64" origin="0.5,0.45" />
+      <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.8" sourcerect="0,784,336,240" />
+      <BrokenSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="336,784,336,240" depth="0.8" maxcondition="40" fadein="true" />
+      <BrokenSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="672,784,336,240" depth="0.8" maxcondition="0" />
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="610,400,336,48" depth="0.824" origin="0.6,2.4" offset="0,15" offsetanim="Sine" offsetanimspeed="0.5" scale="0.7" rotation="9">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <!-- bellows from top to bottom -->
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="610,480,336,32" depth="0.82" origin="0.45,2.0" offset="0,15" offsetanim="Sine" offsetanimspeed="0.5" rotation="9">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="610,480,336,32" depth="0.821" origin="0.45,1.5" offset="1,12" offsetanim="Sine" offsetanimspeed="0.5" rotation="6">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="610,480,336,32" depth="0.822" origin="0.45,1.0" offset="2,8" offsetanim="Sine" offsetanimspeed="0.5" rotation="3">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="610,480,336,32" depth="0.823" origin="0.45,0.5" offset="1,5" offsetanim="Sine" offsetanimspeed="0.5">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <!-- tube -->
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="610,656,336,112" depth="0.824" origin="0.45,0.3" offset="0,5" offsetanim="Sine" offsetanimspeed="0.5" rotation="345">
+        <AnimationConditional CurrFlow="gt 1" targetitemcomponent="Electrolyser" />
+      </DecorativeSprite>
+      <!-- background for bottles -->
+      <DecorativeSprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" sourcerect="656,564,96,74" depth="0.819" origin="0.07,0.0" offset="0,0" />
+
+      <Electrolyser powerconsumption="420" minvoltage="0.5" outputpressure="3000" buffervolume="20" watercapacity="50" canbeselected="true" msg="ItemMsgInteractSelect">
+        <GuiFrame relativesize="0.25,0.3" minsize="420,320" anchor="Center" style="ItemUI" />
+        <poweronsound file="Content/Items/PowerOnLight1.ogg" range="1000" loop="false" />
+        <sound file="Content/Items/OxygenGenerator/OxygenGenerator.ogg" type="OnActive" range="1000.0" volumeproperty="CurrFlow" volume="0.01" loop="true" />
+        <StatusEffect type="OnFire" target="This" Condition="-0.5" statuseffecttags="onfire" duration="10" stackable="false" />
+        <StatusEffect type="OnBroken" targettype="This" disabledeltatime="true">
+          <sound file="Content/Items/Weapons/ExplosionMedium1.ogg" range="3000" />
+          <sound file="Content/Items/Weapons/ExplosionMedium2.ogg" range="3000" />
+          <sound file="Content/Items/Weapons/ExplosionMedium3.ogg" range="3000" />
+          <Explosion range="50" stun="0" force="3.0" flames="false" shockwave="false" sparks="true" debris="true" underwaterbubble="false" />
+        </StatusEffect>
+        <StatusEffect type="OnBroken" target="This">
+          <sound file="Content/Items/Weapons/ExplosionDebris3.ogg" range="2000" />
+        </StatusEffect>
+      </Electrolyser>
+
+      <trigger />
+
+
+      <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+        <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+        <RequiredSkill identifier="electrical" level="55" />
+        <StatusEffect type="OnFailure" target="Character" targetlimbs="LeftHand,RightHand" AllowWhenBroken="true">
+          <Sound file="Content/Sounds/Damage/Electrocution1.ogg" range="1000" />
+          <Explosion range="100.0" force="1.0" flames="false" shockwave="false" sparks="true" underwaterbubble="false" />
+          <Affliction identifier="stun" strength="4" probability="0.5" />
+          <Affliction identifier="electricshock" strength="60" />
+          <Affliction identifier="burn" strength="5" />
+          <ParticleEmitter particle="ElectricShock" DistanceMin="10" DistanceMax="25" ParticleAmount="5" ScaleMin="0.1" ScaleMax="0.12" />
+        </StatusEffect>
+        <RequiredItem items="screwdriver" type="Equipped" />
+        <input name="power_in" displayname="connection.powerin" />
+        <input name="fluid_water_in" displayname="connection.fluidwaterin" />
+        <output name="fluid_oxygen_out" displayname="connection.fluidoxygenout" />
+        <output name="fluid_hydrogen_out" displayname="connection.fluidhydrogenout" />
+        <output name="condition_out" displayname="connection.conditionout" />
+      </ConnectionPanel>
+
+      <Repairable selectkey="Action" header="mechanicalrepairsheader" deteriorationspeed="0.125" mindeteriorationdelay="120" maxdeteriorationdelay="750" mindeteriorationcondition="0" RepairThreshold="80" fixDurationHighSkill="5" fixDurationLowSkill="25" msg="ItemMsgRepairWrench" hudpriority="10">
+        <GuiFrame relativesize="0.2,0.16" minsize="400,180" maxsize="480,280" anchor="Center" relativeoffset="0.0,0.27" style="ItemUI" />
+        <RequiredSkill identifier="mechanical" level="55" />
+        <RequiredItem items="wrench" type="equipped" />
+        <ParticleEmitter particle="spark" particleamount="10" emitinterval="5" anglemax="360" velocitymin="5.0" velocitymax="250.0" scalemin="0.5" scalemax="1" mincondition="0.0" maxcondition="25.0" />
+        <ParticleEmitter particle="fleshsmoke" particlespersecond="2" scalemin="1" scalemax="3" mincondition="0.0" maxcondition="1.0" />
+        <StatusEffect type="OnFailure" target="Character" targetlimbs="LeftHand,RightHand" AllowWhenBroken="true">
+          <Sound file="Content/Items/MechanicalRepairFail.ogg" range="1000" />
+          <Affliction identifier="lacerations" strength="5" />
+          <Affliction identifier="stun" strength="4" />
+        </StatusEffect>
+      </Repairable>
+    </Item>
+  </Override>
+</Items>

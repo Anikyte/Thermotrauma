@@ -61,6 +61,7 @@ public static class FluidEnvironment
             return FluidPacket.OfLiquid(sea);
         }
         HullFluids fluids = HullFluids.Get(hull);
+        if ((phases & PhaseMask.Gas) != 0) { fluids.ReconcileOxygen(); }
         FluidPacket taken = fluids.TakeVolume(liters, AvailableLiquid(hull, worldY), phases);
         if (!taken.Liquid.IsEmpty) { SyncWater(hull); }
         if (!taken.Gas.IsEmpty) { fluids.WriteOxygen(); }
@@ -95,6 +96,8 @@ public static class FluidEnvironment
         }
         HullFluids fluids = HullFluids.Get(hull);
         bool liquid = !fluid.Liquid.IsEmpty, gas = !fluid.Gas.IsEmpty;
+        // Apply vanilla's pending oxygen changes (breathing) first, or writing oxygen back would undo them.
+        if (gas) { fluids.ReconcileOxygen(); }
         fluids.Add(fluid);
         if (liquid) { SyncWater(hull); }
         if (gas) { fluids.WriteOxygen(); }
@@ -114,6 +117,7 @@ public static class FluidEnvironment
     {
         if (hull == null) { return new FluidMixture(); }
         HullFluids fluids = HullFluids.Get(hull);
+        fluids.ReconcileOxygen();
         FluidMixture taken = fluids.TakeGas(fraction);
         fluids.WriteOxygen();
         return taken;

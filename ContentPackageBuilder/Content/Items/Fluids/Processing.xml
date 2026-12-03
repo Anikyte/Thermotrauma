@@ -61,4 +61,21 @@
       <output name="fluid_out" displayname="connection.fluidout" />
     </ConnectionPanel>
   </Item>
+
+  <!-- Pressure-reducing valve, fluid_in to fluid_out: holds the outlet line at a set pressure, never flows backwards. pressure_out sends the outlet line's pressure in kPa. Plugin code (PressureRegulator). -->
+  <Item name="Pressure Regulator" identifier="pressureregulator" category="Machine" scale="0.5" linkable="false" allowrotatingineditor="true" spritecolor="200,220,255,255">
+    <Sprite texture="Content/Items/Pump/Pumps2.png" sourcerect="0,352,128,64" depth="0.7" origin="0.5,0.5" />
+    <DecorativeSprite texture="Content/Items/Pump/Pumps2.png" sourcerect="384,384,128,128" depth="0.699" origin="0.5,0.5" />
+    <PressureRegulator flowconductance="20" maxsetpressure="10000" setpressure="101.3" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.2,0.2" minsize="360,220" anchor="Center" style="ItemUI" />
+    </PressureRegulator>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+      <input name="set_pressure" displayname="connection.setpressure" />
+      <output name="fluid_out" displayname="connection.fluidout" />
+      <output name="pressure_out" displayname="connection.pressureout" />
+    </ConnectionPanel>
+  </Item>
 </Items>

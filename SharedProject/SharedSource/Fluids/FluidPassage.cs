@@ -38,6 +38,12 @@ public sealed class FluidPassage
     /// <summary>L/s per Pa through the passage. Zero closes it.</summary>
     public double Conductance;
 
+    /// <summary>
+    /// Highest pressure the outlet delivers at, Pa. The outlet normally sits at the inlet line's pressure; capping it
+    /// makes a pressure regulator, since flow stops once the line beyond reaches it.
+    /// </summary>
+    public double MaxOutletPressure = double.PositiveInfinity;
+
     /// <summary>Pressure of the network on each side, not counting this device, Pa.</summary>
     public double InLinePressure { get; private set; }
     public double OutLinePressure { get; private set; }
@@ -82,7 +88,7 @@ public sealed class FluidPassage
     public bool TryGetPort(Connection port, out double pressure, out double conductance)
     {
         bool isIn = port.Name == InPort;
-        pressure = isIn ? OutLinePressure : InLinePressure;
+        pressure = isIn ? OutLinePressure : Math.Min(InLinePressure, MaxOutletPressure);
         conductance = Conductance;
         // Nothing open on the far side means there's nowhere to go.
         double farConductance = isIn ? outLineConductance : inLineConductance;

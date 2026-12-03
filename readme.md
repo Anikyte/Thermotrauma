@@ -25,7 +25,7 @@ A reasonably skilled and serious crew can easily blitz through 90% of the campai
 * * * solid liquid seperator
 * * * Seperate fluid combiners and splitters (done)
 * * * Intakes and outlets come in three varieties, liquid only, gas only, dual use (done)
-* * * Pressure regulator
+* * * Pressure regulator (done)
 * * Breathing
 * * * Air safety monitor 
 * * Phase transitions
@@ -60,7 +60,7 @@ A reasonably skilled and serious crew can easily blitz through 90% of the campai
 * * Increased power consumption during pings
 * Symptom based medical system
 * * Frostbite/hypothermia
-* * Asphyxiation
+* * Asphyxiation (partial pressure model)
 * Biome overhaul
 * * Ballast flora overhaul
 * * Sinking divers

@@ -23,4 +23,12 @@
   <connection.fluidcoolantout>fluid_coolant_out</connection.fluidcoolantout>
   <connection.fluidairin>fluid_air_in</connection.fluidairin>
   <connection.fluidairout>fluid_air_out</connection.fluidairout>
+  <connection.fluidwaterin>fluid_water_in</connection.fluidwaterin>
+  <connection.fluidoxygenout>fluid_oxygen_out</connection.fluidoxygenout>
+  <connection.fluidhydrogenout>fluid_hydrogen_out</connection.fluidhydrogenout>
+  <connection.setpressure>set_pressure</connection.setpressure>
+  <entityname.electrolyser>Electrolyser</entityname.electrolyser>
+  <entitydescription.electrolyser>Splits water into oxygen and hydrogen, delivered under pressure through separate outlets.</entitydescription.electrolyser>
+  <entityname.shuttleelectrolyser>Shuttle Electrolyser</entityname.shuttleelectrolyser>
+  <entitydescription.shuttleelectrolyser>A compact electrolyser. Splits water into oxygen and hydrogen, delivered under pressure through separate outlets.</entitydescription.shuttleelectrolyser>
 </infotexts>

@@ -29,4 +29,11 @@
       <input name="set_open" displayname="connection.setopen" />
     </ConnectionPanel>
   </Item>
+  <!-- Test item: breathes for a set number of people in its room, taking O2 and giving off CO2. Plugin code (TestBreather). -->
+  <Item name="Test Breather" identifier="testbreather" category="Machine" scale="0.5" linkable="false" spritecolor="255,200,200,255">
+    <Sprite texture="Content/Items/Pump/Pumps.png" depth="0.8" sourcerect="1,264,133,89" origin="0.5,0.5" />
+    <TestBreather people="1" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.2,0.2" minsize="360,220" anchor="Center" style="ItemUI" />
+    </TestBreather>
+  </Item>
 </Items>
