@@ -56,7 +56,7 @@ public sealed partial class HullFluids : FluidVessel
         InitializeDefault();
     }
 
-    /// <summary>Air at 1 atm (O₂ from vanilla oxygen, the rest N₂) and sea fluid at sea temperature for any existing water.</summary>
+    /// <summary>Pure O₂ at 1 atm, and sea fluid at sea temperature for any existing water.</summary>
     private void InitializeDefault()
     {
         Liquids.Clear();
@@ -68,12 +68,8 @@ public sealed partial class HullFluids : FluidVessel
         FluidType sea = FluidNetwork.SeaFluid;
         Liquids.Add(sea, Hull.WaterVolume * FluidNetwork.LitersPerHullUnit * sea.MolesPerLiter);
 
-        double oxygen = Hull.Oxygen * MolesO2PerOxygenUnit;
-        double total = StandardPressure * (GasVolumeLiters / 1000.0) / (GasConstant * GasTemperature);
-        Gases.Add(FluidTypes.Oxygen, oxygen);
-        Gases.Add(FluidTypes.Nitrogen, Math.Max(0.0, total - oxygen));
-
-        lastOxygen = Hull.Oxygen;
+        Gases.Add(FluidTypes.Oxygen, StandardPressure * (GasVolumeLiters / 1000.0) / (GasConstant * GasTemperature));
+        WriteOxygen();
     }
 
     protected override void OnChanged() => MarkDirty();

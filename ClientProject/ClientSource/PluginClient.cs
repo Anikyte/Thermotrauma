@@ -11,5 +11,8 @@ public partial class Plugin
         GameNetwork.RegisterHandler<ThermoNetHeader, HullFluidsMessage>(ThermoNetHeader.HullFluids, HullFluids.OnSyncReceived);
         DebugConsole.RegisterCommand("hullfluids", "hullfluids: Show the fluids, temperature and pressure of your current hull.",
             CommandFlags.DoNotRelayToServer, HullFluidsReadout.PrintCurrentHull);
+        GameNetwork.RegisterHandler<ThermoNetHeader, FluidPortsMessage>(ThermoNetHeader.FluidPorts, FluidInspector.OnPortsReceived);
+        DebugConsole.RegisterCommand("fluidinspector", "fluidinspector: Toggle the fluid debug panel shown for the fluid item you select, focus or point at.",
+            CommandFlags.DoNotRelayToServer, FluidInspector.Toggle);
     }
 }

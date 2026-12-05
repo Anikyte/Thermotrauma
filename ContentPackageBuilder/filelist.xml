@@ -11,6 +11,7 @@
   <Item file="%ModDir%/Content/Items/Fluids/Scrubbers.xml" />
   <Item file="%ModDir%/Content/Items/Fluids/Electrolyser.xml" />
   <Item file="%ModDir%/Content/Items/Pumps/Pumps.xml" />
+  <Item file="%ModDir%/Content/Items/Fluids/Fan.xml" />
   <Item file="%ModDir%/Content/Items/Reactor/Reactor.xml" />
   <Item file="%ModDir%/Content/Items/Signals/Signals.xml" />
 </ContentPackage>

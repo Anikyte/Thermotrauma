@@ -40,6 +40,17 @@ public sealed class FluidPacket
         Gas.Merge(other.Gas);
     }
 
+    /// <summary>A copy that leaves this packet as it is.</summary>
+    public FluidPacket Copy()
+    {
+        var result = new FluidPacket();
+        result.Liquid.Temperature = Liquid.Temperature;
+        result.Gas.Temperature = Gas.Temperature;
+        foreach (var (type, moles) in Liquid.Moles) { result.Liquid.Add(type, moles); }
+        foreach (var (type, moles) in Gas.Moles) { result.Gas.Add(type, moles); }
+        return result;
+    }
+
     public FluidPacket ExtractFraction(double fraction)
     {
         var result = new FluidPacket();

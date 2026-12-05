@@ -44,6 +44,12 @@ public sealed class FluidPassage
     /// </summary>
     public double MaxOutletPressure = double.PositiveInfinity;
 
+    /// <summary>
+    /// Pressure added from inlet to outlet, Pa, like a fan. The inlet pulls at the outlet line's pressure less this,
+    /// and the outlet pushes at the inlet line's pressure plus this.
+    /// </summary>
+    public double Head;
+
     /// <summary>Pressure of the network on each side, not counting this device, Pa.</summary>
     public double InLinePressure { get; private set; }
     public double OutLinePressure { get; private set; }
@@ -83,12 +89,12 @@ public sealed class FluidPassage
     }
 
     private double ChamberCapacity
-        => Conductance * Math.Abs(InLinePressure - OutLinePressure) * lastDeltaTime * (ChamberFrames + (Holds ? 1.0 : 0.0));
+        => Conductance * Math.Abs(InLinePressure + Head - OutLinePressure) * lastDeltaTime * (ChamberFrames + (Holds ? 1.0 : 0.0));
 
     public bool TryGetPort(Connection port, out double pressure, out double conductance)
     {
         bool isIn = port.Name == InPort;
-        pressure = isIn ? OutLinePressure : Math.Min(InLinePressure, MaxOutletPressure);
+        pressure = isIn ? Math.Max(0.0, OutLinePressure - Head) : Math.Min(InLinePressure + Head, MaxOutletPressure);
         conductance = Conductance;
         // Nothing open on the far side means there's nowhere to go.
         double farConductance = isIn ? outLineConductance : inLineConductance;

@@ -58,6 +58,10 @@ public static class FluidNetwork
         public double Pressure;
         public double Conductance;
         public double Transfer;
+
+        /// <summary>Liters that actually went through the port this frame, and what they were.</summary>
+        public double Moved;
+        public FluidPacket? Fluid;
     }
 
     /// <summary>Ports that answered the probe signal currently being sent.</summary>
@@ -133,6 +137,8 @@ public static class FluidNetwork
         foreach (Endpoint e in network)
         {
             e.Transfer = 0.0;
+            e.Moved = 0.0;
+            e.Fluid = null;
             if (e.Device.TryGetPort(e.Port, out e.Pressure, out e.Conductance) && e.Conductance > 0.0) { open.Add(e); }
             else { e.Conductance = 0.0; }
         }
@@ -148,15 +154,23 @@ public static class FluidNetwork
             if (IsOutlet(e.Port)) { e.Device.OnNetworkPhases(e.Port, accepted); }
         }
 
+        pipeFluid = null;
+        pipeMoved = 0.0;
         Transfer(open, accepted, deltaTime);
 
         foreach (Endpoint e in network)
         {
             double g = totalG - e.Conductance;
             double gp = totalGP - e.Conductance * e.Pressure;
-            e.Device.OnNetworkPressure(e.Port, g > 1e-12 ? gp / g : 0.0, Math.Max(g, 0.0));
+            double linePressure = g > 1e-12 ? gp / g : 0.0;
+            e.Device.OnNetworkPressure(e.Port, linePressure, Math.Max(g, 0.0));
+            PortReadings.Record(e.Port, e.Conductance > 0.0 ? e.Pressure : double.NaN, linePressure, e.Moved, e.Fluid, pipeMoved, pipeFluid, deltaTime);
         }
     }
+
+    /// <summary>Everything that flowed through the network being settled this frame, for <see cref="PortReadings"/>.</summary>
+    private static FluidPacket? pipeFluid;
+    private static double pipeMoved;
 
     private static void Transfer(List<Endpoint> open, PhaseMask accepted, float deltaTime)
     {
@@ -203,9 +217,15 @@ public static class FluidNetwork
         foreach (Endpoint e in sources)
         {
             double liters = e.Transfer * total / totalOut;
-            if (liters > MinTransfer) { flow.Merge(e.Device.Extract(e.Port, liters, accepted)); }
+            if (liters <= MinTransfer) { continue; }
+            FluidPacket part = e.Device.Extract(e.Port, liters, accepted);
+            e.Moved = liters;
+            e.Fluid = part.Copy();
+            flow.Merge(part);
         }
         if (flow.IsEmpty) { return; }
+        pipeFluid = flow.Copy();
+        pipeMoved = total;
 
         // Each phase is shared among the inputs that take it, by how much each can take.
         double liquidLiters = Math.Min(total, flow.Liquid.TotalLiquidVolume);
@@ -225,7 +245,10 @@ public static class FluidNetwork
         });
         foreach (var (e, share) in shares)
         {
-            if (!share.Packet.IsEmpty) { e.Device.Insert(e.Port, share.Packet, share.Liters); }
+            if (share.Packet.IsEmpty) { continue; }
+            e.Moved = share.Liters;
+            e.Fluid = share.Packet.Copy();
+            e.Device.Insert(e.Port, share.Packet, share.Liters);
         }
 
         void Distribute(FluidMixture phase, double liters, PhaseMask mask, Action<Endpoint, FluidMixture, double> give)

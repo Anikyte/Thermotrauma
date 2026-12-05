@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!--
+    Inline fan, fluid_in to fluid_out. Moves a lot of gas against a small head pressure; liquid passes through
+    without being pushed. Off, it's an open one-way passage.
+    Plugin code (FluidFan).
+  -->
+  <Item name="Fan" identifier="fluidfan" tags="fan" category="Machine" scale="0.5" linkable="true" allowrotatingineditor="true" spritecolor="190,255,190,255" damagedbyexplosions="true" explosiondamagemultiplier="0.2">
+    <Sprite texture="Content/Items/Pump/Pumps.png" depth="0.8" sourcerect="1,264,133,89" origin="0.5,0.5" />
+    <DecorativeSprite texture="Content/Items/Pump/Pumps.png" depth="0.79" offset="0,0" sourcerect="52,456,43,43" origin="0.5,0.5" rotationspeed="-720">
+      <AnimationConditional CurrFlow="gt 0.0" targetitemcomponent="FluidFan" />
+      <AnimationConditional IsRunning="true" targetitemcomponent="FluidFan" />
+    </DecorativeSprite>
+    <FluidFan canbeselected="true" flowconductance="200" maxheadpressure="50" PowerConsumption="100" MinVoltage="0.3" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.22,0.22" minsize="400,240" anchor="Center" style="ItemUI" />
+      <sound file="Content/Items/Pump/Pump.ogg" type="OnActive" range="500" volumeproperty="CurrFlow" volume="0.002" loop="true" />
+    </FluidFan>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <input name="set_speed" displayname="connection.setpumpingspeed" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+      <output name="fluid_out" displayname="connection.fluidout" />
+    </ConnectionPanel>
+  </Item>
+</Items>

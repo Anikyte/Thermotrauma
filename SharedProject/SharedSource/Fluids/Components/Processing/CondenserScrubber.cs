@@ -9,9 +9,9 @@ namespace Thermotrauma.Fluids;
 
 /// <summary>
 /// A passive cold trap with two loops. Coolant flows through the coils from fluid_coolant_in to fluid_coolant_out,
-/// and air flows past them from fluid_air_in to fluid_air_out; pumps drive both. Any gas in the air whose partial
-/// pressure is above its vapor pressure at the coil temperature condenses onto the coils and drips into an internal
-/// tank, until the gas is down to that vapor pressure. The air leaves chilled. The coolant takes all the heat,
+/// and air flows past them from fluid_air_in to fluid_air_out; pumps drive both. Any gas in the air with a boiling
+/// point above the coil temperature condenses onto the coils (as much of it as the effectiveness allows) and drips
+/// into an internal tank. The air leaves chilled. The coolant takes all the heat,
 /// sensible and latent, and can't warm past the air, so a weak coolant flow limits how much condenses. The tank
 /// drains through fluid_drain; fill_out sends how full it is, 0-100.
 /// </summary>
@@ -117,22 +117,15 @@ public partial class CondenserScrubber : ItemComponent, IFluidDevice, IServerSer
             return;
         }
 
-        // Each gas condenses down to its vapor pressure at the coils. The air is at its line's pressure.
-        double pressure = airPassage.InLinePressure;
-        double totalMoles = air.Gas.TotalMoles;
+        // Every gas that boils above the coil temperature condenses.
         condensing.Clear();
         double volume = 0.0;
-        if (pressure > 0.0 && totalMoles > 0.0)
+        foreach (var (type, moles) in air.Gas.Moles)
         {
-            foreach (var (type, moles) in air.Gas.Moles)
-            {
-                double partial = pressure * moles / totalMoles;
-                double vaporPressure = type.VaporPressure(coilTemperature);
-                if (partial <= vaporPressure) { continue; }
-                double amount = Effectiveness * moles * (1.0 - vaporPressure / partial);
-                condensing.Add((type, amount));
-                volume += amount / type.MolesPerLiter;
-            }
+            if (type.BoilingPoint <= coilTemperature) { continue; }
+            double amount = Effectiveness * moles;
+            condensing.Add((type, amount));
+            volume += amount / type.MolesPerLiter;
         }
 
         // A full tank stops taking condensate.

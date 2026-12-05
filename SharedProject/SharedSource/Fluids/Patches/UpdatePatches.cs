@@ -11,6 +11,9 @@ public static class FluidNetworkUpdatePatch
     {
         if (!HullSim.IsAuthority) { return; }
         FluidNetwork.Update(deltaTime);
+#if SERVER
+        FluidInspector.UpdateNetworking(deltaTime);
+#endif
     }
 }
 
