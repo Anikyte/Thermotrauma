@@ -1,0 +1,214 @@
+<Items>
+<!-- todo: make generic rocket launcher; replace 40mm grenade launcher-->
+<Override>
+    <Item name="Carl Gustaf Recoilless Rifle" identifier="grenadelauncher" category="Weapon" cargocontaineridentifier="metalcrate" tags="mediumitem,weapon,gun,gunsmith,provocativetohumanai,mountableweapon" Scale="0.5" impactsoundtag="impact_metal_light">
+        <PreferredContainer primary="secarmcab" amount="1" spawnprobability="0.2" notcampaign="true" />
+        <PreferredContainer secondary="wrecksecarmcab,abandonedsecarmcab,piratesecarmcab" spawnprobability="0.1" />
+        <PreferredContainer secondary="armcab" />
+        <Price baseprice="1000" sold="false" minleveldifficulty="30">
+            <Price storeidentifier="merchantoutpost" multiplier="1.5" />
+            <Price storeidentifier="merchantcity" multiplier="1.25" />
+            <Price storeidentifier="merchantresearch" multiplier="1.25" />
+            <Price storeidentifier="merchantmilitary" sold="true" multiplier="0.9" minavailable="1" />
+            <Price storeidentifier="merchantmine" multiplier="1.25" />
+            <Price storeidentifier="merchantarmory" sold="true" multiplier="0.9" minavailable="1" />
+        </Price>
+        <Deconstruct time="10">
+            <Item identifier="steel" />
+            <Item identifier="titaniumaluminiumalloy" />
+        </Deconstruct>
+        <InventoryIcon texture="%MODDIR%/Items/Davy Crockett/davycrockett.png" sourcerect="0,391,377,98" origin="0.5,0.5" />
+        <Sprite texture="%MODDIR%/Items/Davy Crockett/davycrockett.png" sourcerect="0,391,377,98" depth="0.55" origin="0.5,0.5" />
+        <Body width="170" height="40" density="25" />
+        <Holdable slots="RightHand+LeftHand" controlpose="true" holdpos="-12,6" aimpos="-8,8" handle1="80,-25" handle2="145,-25" holdangle="-20" />
+        <Wearable slots="Bag" msg="ItemMsgEquipSelect" canbeselected="false" canbepicked="true" pickkey="Select">
+            <sprite name="Davy Crockett Worn" texture="%MODDIR%/Items/Davy Crockett/davycrockett.png" canbehiddenbyotherwearables="false" sourcerect="0,391,377,98" rotation="90" depth="0.6" limb="Torso" depthlimb="LeftArm" scale="0.5" origin="0.5,0.8" />
+        </Wearable>
+        <RangedWeapon barrelpos="160,0" reload="0.8" spread="1" unskilledspread="10" combatPriority="75" drawhudwhenequipped="true" crosshairscale="0.2">
+            <Crosshair texture="Content/Items/Weapons/Crosshairs.png" sourcerect="0,256,256,256" />
+            <CrosshairPointer texture="Content/Items/Weapons/Crosshairs.png" sourcerect="256,256,256,256" />
+            <ParticleEmitter particle="muzzleflashchaingun" particleamount="1" velocitymin="0" velocitymax="0" scalemin="0.5" scalemax="0.6" />
+            <ParticleEmitter particle="explosionfire" AngleMin="90" AngleMax="90" particleamount="1" ColorMultiplier="255,255,255,255" Angle="90" />
+            <ParticleEmitter particle="explosionfire" DistanceMin="-180" DistanceMax="-180" particleamount="1" ColorMultiplier="255,255,255,255" Distance="-180" />
+            <ParticleEmitter particle="explosionsmoke" particleamount="1" velocitymin="0" velocitymax="0" scalemin="0.5" scalemax="0.6" />
+            <Sound file="Content/Items/Weapons/GrenadeLauncherShot1.ogg" type="OnUse" range="1000" />
+            <Sound file="Content/Items/Weapons/GrenadeLauncherShot2.ogg" type="OnUse" range="1000" />
+            <Sound file="Content/Items/Weapons/GrenadeLauncherShot3.ogg" type="OnUse" range="1000" />
+            <StatusEffect type="OnUse" target="This">
+                <Explosion range="150.0" force="2" shockwave="false" smoke="false" flames="false" flash="true" sparks="false" underwaterbubble="false" applyfireeffects="false" camerashake="6.0" />
+            </StatusEffect>
+            <StatusEffect type="OnUse" target="Contained">
+                <Use/>
+            </StatusEffect>
+            <RequiredItems items="davycrockettammo" type="Contained" msg="ItemMsgAmmoRequired" />
+            <RequiredSkill identifier="weapons" level="60" />
+        </RangedWeapon>
+        <ItemContainer capacity="1" maxstacksize="1" hideitems="false" ShowTotalStackCapacityInContainedStateIndicator="true" containedstateindicatorstyle="bullet" containedspritedepth="0.56">
+            <Containable items="davycrockettammo" itempos="117,7" hide="false" />
+            <SlotIcon slotindex="0" texture="Content/UI/StatusMonitorUI.png" sourcerect="448,448,64,64" origin="0.5,0.5" />
+        </ItemContainer>
+        <aitarget sightrange="500" soundrange="500" fadeouttime="3" />
+        <SkillRequirementHint identifier="weapons" level="60" />
+    </Item>
+</Override>
+
+<Item name="Davy Crockett Nuclear Round" description="120mm nuclear watermelon; fins included. The lethal radius of this is farther than you can shoot it." identifier="davycrockettammo" category="Weapon" maxstacksize="1" interactthroughwalls="true" cargocontaineridentifier="metalcrate" tags="smallitem,davycrockettammo" Scale="0.35" impactsoundtag="impact_metal_heavy">
+<PreferredContainer secondary="wreckarmcab,abandonedarmcab" minamount="1" maxamount="3" spawnprobability="0.03"/>
+<PreferredContainer primary="secarmcab" secondary="armcab"/>
+<Price baseprice="1000" sold="false">
+    <Price storeidentifier="merchantoutpost" multiplier="1.5" />
+    <Price storeidentifier="merchantcity" multiplier="1.25" />
+    <Price storeidentifier="merchantresearch" multiplier="1.25" />
+    <Price storeidentifier="merchantmilitary" sold="true" multiplier="0.9" minavailable="4" />
+    <Price storeidentifier="merchantmine" multiplier="1.25" />
+    <Price storeidentifier="merchantarmory" sold="true" multiplier="0.9" minavailable="4" />
+</Price>
+<Deconstruct time="15">
+    <Item identifier="steel" />
+    <Item identifier="plutonium" />
+</Deconstruct>
+<Fabricate suitablefabricators="fabricator" requiredtime="60">
+    <RequiredSkill identifier="weapons" level="40"/>
+    <RequiredItem identifier="steel"/>
+    <RequiredItem identifier="plutonium"/>
+    <RequiredItem identifier="c4block"/>
+    <RequiredItem identifier="c4block"/>
+</Fabricate>
+<InventoryIcon texture="%MODDIR%/Items/Davy Crockett/davyinv.png" sourcerect="0,0,64,64" origin="0.5,0.5" />
+<Sprite texture="%MODDIR%/Items/Davy Crockett/davycrockett.png" sourcerect="0,0,216,114" depth="0.55" origin="0.5,0.5" />
+<Body width="38" height="15" density="30" />
+<Pickable slots="LeftHand+RightHand" msg="ItemMsgPickUpSelect"/>
+<Projectile characterusable="false" launchimpulse="50.0" sticktocharacters="false">
+    <StatusEffect target="this" type="OnUse" delay="0.05" duration="0.25">
+        <ParticleEmitter particle="exhaust" AngleMin="10" AngleMax="-10" DistanceMin="-60" DistanceMax="60" ScaleMultiplier="1,1" ParticlesPerSecond="500" ColorMultiplier="255,255,255,255" />
+    </StatusEffect>
+    <StatusEffect target="This" type="OnUse">
+        <sound file="%MODDIR%/Items/Davy Crockett/missile.ogg" volume="8" range="2000" dontmuffle="false" />
+    </StatusEffect>
+    <!--Crockett ammo explodes on impact-->
+    <StatusEffect type="OnImpact" Condition="-100.0" disabledeltatime="true">
+        <sound file="Content/Items/Weapons/ExplosionLarge1.ogg" volume="10" selectionmode="Random" range="6000" dontmuffle="true" />
+        <sound file="Content/Items/Weapons/ExplosionLarge2.ogg" volume="10" selectionmode="Random" range="6000" dontmuffle="true" />
+        <Explosion range="1200.0" structuredamage="300" itemdamage="1000" ballastfloradamage="500" force="50.0" severlimbsprobability="2" decal="explosion" decalsize="1.0"
+                   camerashake="300" camerashakerange="3000"
+                   flashrange="10000" flashduration="3"
+                   screencolor="255,255,255,255" screencolorrange="5000" screencolorduration="3" penetration="0.5">
+            <Affliction identifier="explosiondamage" strength="500" />
+            <Affliction identifier="burn" strength="500" />
+            <Affliction identifier="radiationsickness" strength="70" />
+            <Affliction identifier="bleeding" strength="40" probability="0.05" dividebylimbcount="false"/>
+            <Affliction identifier="stun" strength="30" />
+        </Explosion>
+        <Explosion range="1000" force="0.0" smoke="false" sparks="false" empstrength="1.5" applyfireeffects="false"/>
+        <SpawnItem identifier="nuclearaftereffectemitter" spawnposition="This"/>
+    </StatusEffect>
+    <!--Destroy this after exploding-->
+    <StatusEffect type="OnImpact" target="This" delay="0.1" disabledeltatime="true" >
+        <Remove />
+    </StatusEffect>
+    <StatusEffect type="OnBroken" target="This" >
+        <Remove />
+    </StatusEffect>
+</Projectile>
+</Item>
+
+<Item name="Davy Crockett Practice Round" description="120mm practice round filled with Compound N explosive. Useful in a pinch." identifier="davycrockettpracticeammo" category="Weapon" maxstacksize="1" interactthroughwalls="true" cargocontaineridentifier="metalcrate" tags="smallitem,davycrockettammo" Scale="0.35" impactsoundtag="impact_metal_heavy">
+<PreferredContainer secondary="wreckarmcab,abandonedarmcab" minamount="1" maxamount="3" spawnprobability="0.03"/>
+<PreferredContainer primary="secarmcab" secondary="armcab"/>
+<Price baseprice="300" sold="false">
+    <Price storeidentifier="merchantoutpost" multiplier="1.5" />
+    <Price storeidentifier="merchantcity" multiplier="1.25" />
+    <Price storeidentifier="merchantresearch" multiplier="1.25" />
+    <Price storeidentifier="merchantmilitary" sold="true" multiplier="0.9" minavailable="4" />
+    <Price storeidentifier="merchantmine" multiplier="1.25" />
+    <Price storeidentifier="merchantarmory" sold="true" multiplier="0.9" minavailable="4" />
+</Price>
+<Deconstruct time="15">
+    <Item identifier="steel" />
+</Deconstruct>
+<Fabricate suitablefabricators="fabricator" requiredtime="60">
+    <RequiredSkill identifier="weapons" level="40"/>
+    <RequiredItem identifier="steel"/>
+    <RequiredItem identifier="compoundn"/>
+</Fabricate>
+<Fabricate suitablefabricators="fabricator" requiredtime="60">
+    <RequiredSkill identifier="weapons" level="40"/>
+    <RequiredItem identifier="steel"/>
+    <RequiredItem identifier="volatilecompoundn"/>
+</Fabricate>
+<InventoryIcon texture="%MODDIR%/Items/Davy Crockett/davyinv.png" sourcerect="0,0,64,64" origin="0.5,0.5" />
+<Sprite texture="%MODDIR%/Items/Davy Crockett/davycrockett.png" sourcerect="0,114,216,114" depth="0.55" origin="0.5,0.5" />
+<Body width="38" height="15" density="30" />
+<Pickable slots="LeftHand+RightHand" msg="ItemMsgPickUpSelect"/>
+<Projectile characterusable="false" launchimpulse="30.0" sticktocharacters="false">
+    <StatusEffect target="this" type="OnUse" delay="0.05" duration="0.25">
+        <ParticleEmitter particle="exhaust" AngleMin="10" AngleMax="-10" DistanceMin="-60" DistanceMax="60" ScaleMultiplier="1,1" ParticlesPerSecond="500" ColorMultiplier="255,255,255,255" />
+    </StatusEffect>
+    <StatusEffect target="This" type="OnUse">
+        <sound file="%MODDIR%/Items/Davy Crockett/missile.ogg" volume="8" range="2000" dontmuffle="false" />
+    </StatusEffect>
+    <!--Crockett ammo explodes on impact-->
+    <StatusEffect type="OnImpact" Condition="-100.0" disabledeltatime="true">
+        <sound file="Content/Items/Weapons/ExplosionMedium1.ogg" type="OnBroken" range="5000" />
+        <sound file="Content/Items/Weapons/ExplosionMedium2.ogg" type="OnBroken" range="5000" />
+        <sound file="Content/Items/Weapons/ExplosionMedium3.ogg" type="OnBroken" range="5000" />
+        <Explosion range="500.0" ballastfloradamage="100" structuredamage="150" itemdamage="500" force="18" severlimbsprobability="0.5" debris="true" decal="explosion" decalsize="0.5" penetration="0.5">
+            <Affliction identifier="explosiondamage" strength="150" />
+            <Affliction identifier="burn" strength="20" probability="0.2" dividebylimbcount="false"/>
+            <Affliction identifier="bleeding" strength="50" probability="0.05" dividebylimbcount="false"/>
+            <Affliction identifier="stun" strength="8" />
+        </Explosion>
+    </StatusEffect>
+    <!--Destroy this after exploding-->
+    <StatusEffect type="OnImpact" target="This" delay="0.1" disabledeltatime="true" >
+        <Remove />
+    </StatusEffect>
+    <StatusEffect type="OnBroken" target="This" >
+        <Remove />
+    </StatusEffect>
+</Projectile>
+</Item>
+
+<Item name="Davy Crockett Dummy Round" description="An inert replica of a Davy Crockett round. Looks exactly like the real thing, but contains no explosive materials." identifier="davycrockettdummyammo" category="Weapon" maxstacksize="1" interactthroughwalls="true" cargocontaineridentifier="metalcrate" tags="smallitem,davycrockettammo" Scale="0.35" impactsoundtag="impact_metal_heavy">
+<PreferredContainer secondary="wreckarmcab,abandonedarmcab" minamount="1" maxamount="3" spawnprobability="0.03"/>
+<PreferredContainer primary="secarmcab" secondary="armcab"/>
+<Price baseprice="35" sold="false">
+    <Price storeidentifier="merchantoutpost" multiplier="1.5" />
+    <Price storeidentifier="merchantcity" multiplier="1.25" />
+    <Price storeidentifier="merchantresearch" multiplier="1.25" />
+    <Price storeidentifier="merchantmilitary" sold="true" multiplier="0.9" minavailable="4" />
+    <Price storeidentifier="merchantmine" multiplier="1.25" />
+    <Price storeidentifier="merchantarmory" sold="true" multiplier="0.9" minavailable="4" />
+</Price>
+<Deconstruct time="15">
+    <Item identifier="steel" />
+    <Item identifier="lead" />
+</Deconstruct>
+<Fabricate suitablefabricators="fabricator" requiredtime="60">
+    <RequiredSkill identifier="weapons" level="40"/>
+    <RequiredItem identifier="steel"/>
+    <RequiredItem identifier="lead"/>
+</Fabricate>
+<InventoryIcon texture="%MODDIR%/Items/Davy Crockett/davyinv.png" sourcerect="0,0,64,64" origin="0.5,0.5" />
+<Sprite texture="%MODDIR%/Items/Davy Crockett/davycrockett.png" sourcerect="0,228,216,114" depth="0.55" origin="0.5,0.5" />
+<Body width="38" height="15" density="30" />
+<Pickable slots="LeftHand+RightHand" msg="ItemMsgPickUpSelect"/>
+<Projectile characterusable="false" launchimpulse="30.0" sticktocharacters="false">
+    <StatusEffect target="this" type="OnUse" delay="0.05" duration="0.25">
+        <ParticleEmitter particle="exhaust" AngleMin="10" AngleMax="-10" DistanceMin="-60" DistanceMax="60" ScaleMultiplier="1,1" ParticlesPerSecond="500" ColorMultiplier="255,255,255,255" />
+    </StatusEffect>
+    <StatusEffect target="This" type="OnUse">
+        <sound file="%MODDIR%/Items/Davy Crockett/missile.ogg" volume="8" range="2000" dontmuffle="false" />
+    </StatusEffect>
+    <!--Crockett ammo explodes on impact-->
+    <Attack structuredamage="1" targetforce="4" itemdamage="2" severlimbsprobability="0.5">
+        <Affliction identifier="blunttrauma" strength="50" />
+        <Affliction identifier="bleeding" strength="5" />
+        <Affliction identifier="stun" strength="15" />
+    </Attack>
+    <StatusEffect type="OnImpact" target="This" disabledeltatime="true">
+        <sound file="Content/Sounds/Damage/StructureBlunt1" volume="10" selectionmode="Random" range="500" dontmuffle="false" />
+    </StatusEffect>
+</Projectile>
+</Item>
+</Items>

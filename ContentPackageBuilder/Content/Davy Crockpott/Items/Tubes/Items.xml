@@ -1,0 +1,53 @@
+<Items>
+    <Item name="Pneumatic Tube Station" identifier="tubestation" category="Electrical" Tags="tubestation" description="" scale="0.5" linkable="true" allowedlinks="tubestation">
+        <Sprite texture="%MODDIR%/Items/Tubes/variants_junctions1.png" depth="0.65" sourcerect="0,384,192,112" origin="0.5,0.5" />
+        <SignalCheckComponent/>
+        <ItemContainer hideitems="false" drawinventory="true" capacity="1" maxstacksize="1" itempos="70,-55" itemrotation="0" canbeselected="true" msg="ItemMsgInteractSelect">
+            <GuiFrame relativesize="0.18,0.23" anchor="Center" minsize="140,170" maxsize="280,280" style="ItemUI" />
+            <SlotIcon slotindex="0" texture="%MODDIR%/Items/Tubes/icons.png" sourcerect="0,0,111,56" origin="0.5,0.5" />
+            <SlotIcon slotindex="1" texture="Content/UI/StatusMonitorUI.png" sourcerect="111,0,111,56" origin="0.5,0.5" />
+            <Containable items="tubecartridge" />
+            <SubContainer capacity="1">
+                <Containable items="tubecartridge" />
+            </SubContainer>
+        </ItemContainer>
+        <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+            <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+            <RequiredItem items="screwdriver" type="Equipped" />
+            <input name="address" />
+            <input name="activate" />
+            <output name="address_out" />
+        </ConnectionPanel>
+    </Item>
+    <Item name="Pneumatic Tube Interchange" identifier="tubecentral" category="Electrical" Tags="tubecentral" description="" scale="0.5" linkable="true" allowedlinks="tubecentral,tubestation">
+        <Sprite texture="%MODDIR%/Items/Tubes/variants_junctions1.png" sourcerect="0,496,192,208" depth="0.65" origin="0.5,0.5" />
+        <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+            <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+            <RequiredItem items="screwdriver" type="Equipped" />
+            <input name="power" displayname="connection.power" />
+        </ConnectionPanel>
+    </Item>
+    <Item name="Tube" identifier="tubecartridge" tags="" category="" scale="0.45" impactsoundtag="impact_metal_heavy">
+        <Upgrade gameversion="0.20.4.0" scale="0.4"/>
+        <PreferredContainer primary="tubestation" secondary="tubeholder" />
+        <Deconstruct time="10">
+            <Item identifier="plastic" />
+        </Deconstruct>
+        <Fabricate suitablefabricators="fabricator" requiredtime="20">
+            <RequiredItem identifier="plastic" amount="2" />
+        </Fabricate>
+        <InventoryIcon texture="%MODDIR%/Items/Tubes/tube.png" sourcerect="0,0,31,80" origin="0.5,0.5" />
+        <Sprite texture="%MODDIR%/Items/Tubes/tube.png" sourcerect="0,0,31,80" depth="0.55" origin="0.5,0.5" />
+        <Body width="128" height="85" density="20" />
+        <Holdable slots="RightHand+LeftHand" holdpos="0,-50" handle1="-10,20" handle2="10,20" aimable="false" msg="ItemMsgPickUpSelect" />
+        <ItemContainer hideitems="true" capacity="1" canbeselected="false">
+            <GuiFrame relativesize="0.2,0.25" anchor="Center" minsize="140,170" maxsize="280,280" style="ItemUI" />
+            <Containable items="smallitem" />
+        </ItemContainer>
+    </Item>
+    <Item name="temp_storage_item" identifier="temp_storage_item" category="hidden">
+        <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="512,128,64,64" origin="0.5,0.5" />
+        <Sprite texture="Content/Items/Weapons/TurretsAndDepthCharges.png" sourcerect="0,0,1,1" depth="0.55" origin="0.5,0.5" />
+        <ItemContainer hideitems="true" drawinventory="false" capacity="1" maxstacksize="1" canbeselected="false"/>
+    </Item>
+</Items>

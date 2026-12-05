@@ -1,0 +1,46 @@
+<Items>
+    <!-- Begin antimatter	 -->
+    <!--<Item name="Positron" identifier="positron" />-->
+    <Item name="Penning Trap" description="A device for storing charged particles using electromagnets." identifier="penningtrap" category="storage" maxstacksize="1" tags="crate,penningtrap,poweredcontainer,donttakeitems" scale="0.5">
+        <Deconstruct time="0.5"/>
+        <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,128,64,64" />
+        <Sprite texture="Content/Items/Containers/containers.png" depth="0.54" sourcerect="561,377,151,86" origin="0.5,0.5" />
+        <Body width="150" height="75" density="25" />
+        <Throwable slots="RightHand,LeftHand" holdpos="0,-80" handle1="-30,14" handle2="30,14" throwforce="3.5" msg="ItemMsgPickUpSelect" />
+        <LightComponent range="60.0" lightcolor="100,225,100,50" alphablend="true" powerconsumption="1" IsOn="true" castshadows="false" allowingameediting="false" pulseamount="0.9" pulsefrequency="0.5">
+            <Sprite texture="Content/Items/Electricity/signalcomp.png" depth="0.53" sourcerect="195,33,27,31" origin="0.5,1.0" alpha="1.0" />
+        </LightComponent>
+        <ItemContainer capacity="0" containedstateindicatorstyle="battery" containedstateindicatorslot="0" maxstacksize="32" canbeselected="false" hideitems="true" keepopenwhenequipped="true" movableframe="true">
+            <SlotIcon slotindex="0" texture="Content/UI/StatusMonitorUI.png" sourcerect="64,448,64,64" origin="0.5,0.5" />
+            <SubContainer capacity="1" maxstacksize="1" >
+                <Containable items="mobilebattery">
+                    <StatusEffect type="OnContaining" target="This" Voltage="1.0" setvalue="true">
+                        <Conditional TargetContainedItem="true" health="gt 1"/>
+                    </StatusEffect>
+                    <StatusEffect type="OnContaining" target="Contained" Condition="-2" />
+                    <StatusEffect type="OnContaining" target="This" interval="2">
+                        <!--<sound file="Content/Items/Weapons/TaserShot1.ogg" range="200" frequencymultiplier="1" volume="0.75" />-->
+                    </StatusEffect>
+                    <StatusEffect type="OnContaining" target="Contained" comparison="and" interval="0.5">
+                        <Conditional health="gte 8" />
+                        <Conditional health="lt 20" />
+                        <sound file="Content/Items/WarningBeepSlow.ogg" range="300" frequencymultiplier="1.5" volume="0.8" />
+                    </StatusEffect>
+                    <StatusEffect type="OnContaining" target="Contained" interval="0.2">
+                        <Conditional health="lt 8" />
+                        <sound file="Content/Items/WarningBeep.ogg" range="500" frequencymultiplier="2" volume="1" />
+                    </StatusEffect>
+                </Containable>
+            </SubContainer>
+            <SubContainer capacity="1">
+                <Containable items="chargedparticle">
+                    <!-- 				 destroy antimatter on power loss-->
+                    <StatusEffect type="OnContaining" target="Contained" Condition="0" setvalue="true">
+                        <Conditional TargetContainer="True" Voltage="lt 1.0" />
+                    </StatusEffect>
+                    <StatusEffect type="OnImpact" target="Contained" Condition="0" setvalue="true"/>
+                </Containable>
+            </SubContainer>
+        </ItemContainer>
+    </Item>
+</Items>

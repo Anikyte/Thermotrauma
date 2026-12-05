@@ -1,0 +1,424 @@
+<Afflictions>
+	<!--
+	normally you can't make explosions larger than 15,000 range due to a game engine bug
+	which limits the amount of explosion at once.
+	we use the NearbyCharacters target to apply this affliction to players in a much larger range
+	by delaying it slightly we can have a larger explosion.
+	-->
+	<Affliction name="" identifier="nukify" description="" type="resistance" isbuff="false" causeofdeathdescription="Evaporated." selfcauseofdeathdescription="Your molecules were rearranged into their individual elements." limbspecific="false" indicatorlimb="Torso" showiconthreshold="100" maxstrength="100">
+		<Effect minstrength="0" maxstrength="100" multiplybymaxvitality="false" minvitalitydecrease="0" maxvitalitydecrease="2">
+			<StatusEffect target="Character">
+				<Explosion range="8000.0" ballastfloradamage="500000" structuredamage="500000" itemdamage="500000" force="500.0" severlimbsprobability="2" debris="true" decal="explosion" decalsize="5.0" camerashake="1000" camerashakerange="200" screencolor="245,245,255,255" screencolorrange="200" screencolorduration="25.0" penetration="1" ignorecover="true" duration="5"> <!-- todo: make a custom decal that looks like a cartoon outline of an exploded person -->
+					<Affliction identifier="explosiondamage" strength="10000" />
+					<Affliction identifier="burn" strength="10000" />
+					<Affliction identifier="radiationsickness" strength="1000" />
+					<Affliction identifier="bleeding" strength="400" probability="0.5" dividebylimbcount="false"/>
+					<Affliction identifier="stun" strength="30" />
+				</Explosion>
+			</StatusEffect>
+		</Effect>
+		<icon texture="Content/UI/MainIconsAtlas.png" sourcerect="256,896,128,128" color="10,193,114,255" origin="0,0" />
+	</Affliction>
+  
+    <!--note: percent here corresponds to decisieverts (1% = 0.1sv, 100% = 10sv, 1%/s = 0.1sv/s ~= chernobyl after meltdown)-->
+    <!--effects of radiation have been exaggerated in speed-->
+    <Affliction name="Radiation poisoning" identifier="radiationpoisoning" description="This limb has been exposed to a large amount of radiation and is undergoing radiation poisoning."/> <!--todo: extend default radiation poisoning affliction-->
+
+	<Affliction
+    name="Arsenic poisoning"
+    identifier="arsenicpoisoning"
+    description="Severe poisoning due to elevated levels of arsenic in the body."
+    type="poison"
+    causeofdeathdescription="Died of arsenic poisoning."
+    selfcauseofdeathdescription="You have died of arsenic poisoning."
+    limbspecific="false"
+    indicatorlimb="Torso"
+    showiconthreshold="30"
+    showinhealthscannerthreshold="15"
+    treatmentthreshold="30"
+    karmachangeonapplied="-100"
+    maxstrength="100"
+    affectmachines="false"
+    healcostmultiplier="0"
+    basehealcost="500"
+    MedicalSkillGain="4.0">
+    <Effect minstrength="0" maxstrength="10"
+      strengthchange="-0.25"
+      minscreendistort="0.0"
+      maxscreendistort="0.4"
+      minscreenblur="0.0"
+      maxscreenblur="0.4"
+      minfacetint="0,100,180,0"
+      maxfacetint="0,100,180,20">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="11" />
+      </StatusEffect>
+    </Effect>
+    <Effect minstrength="10" maxstrength="30"
+      strengthchange="2"
+      minscreendistort="0.4"
+      maxscreendistort="0.0"
+      minscreenblur="0.4"
+      maxscreenblur="0.0"
+      minfacetint="0,100,180,20"
+      maxfacetint="0,100,180,40"
+      minbodytint="0,100,180,0"
+      maxbodytint="0,100,180,20"
+      minspeedmultiplier="1.0"
+      maxspeedmultiplier="0.9">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="11" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true">
+        <ReduceAffliction identifier="huskinfection" amount="4" />
+		<ReduceAffliction identifier="cobaltpoisoning" amount="4" />
+      </StatusEffect>
+    </Effect>
+    <Effect minstrength="30" maxstrength="50"
+      strengthchange="2"
+      minscreendistort="0.0"
+      maxscreendistort="0.8"
+      minscreenblur="0.0"
+      maxscreenblur="0.8"
+      minfacetint="0,100,180,40"
+      maxfacetint="0,100,180,60"
+      minbodytint="0,100,180,0"
+      maxbodytint="0,100,180,40"
+      minspeedmultiplier="0.9"
+      maxspeedmultiplier="0.7">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="10" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true">
+        <ReduceAffliction identifier="huskinfection" amount="8" />
+		<ReduceAffliction identifier="cobaltpoisoning" amount="8" />
+      </StatusEffect>
+    </Effect>
+    <Effect minstrength="50" maxstrength="75"
+      strengthchange="3"
+      minscreendistort="0.8"
+      maxscreendistort="1.0"
+      minscreenblur="0.8"
+      maxscreenblur="1.0"
+      minfacetint="0,100,180,60"
+      maxfacetint="0,100,180,100"
+      minbodytint="0,100,180,40"
+      maxbodytint="0,100,180,80"
+      minspeedmultiplier="0.7"
+      maxspeedmultiplier="0.7"
+      tag="poisoned">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="10" />
+      </StatusEffect>
+      <StatusEffect target="Character" setvalue="true">
+        <Conditional healthpercentage="lt 75"/>
+        <Affliction identifier="stun" amount="1" />
+      </StatusEffect>
+      <StatusEffect target="Character">
+        <Affliction identifier="organdamage" amount="5" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true">
+        <ReduceAffliction identifier="huskinfection" amount="20" />
+		<ReduceAffliction identifier="cobaltpoisoning" amount="20" />
+      </StatusEffect>
+    </Effect>
+    <Effect minstrength="75" maxstrength="99"
+      strengthchange="3"
+      minscreendistort="1.0"
+      maxscreendistort="1.0"
+      minscreenblur="1.0"
+      maxscreenblur="1.0"
+      minfacetint="0,100,180,100"
+      maxfacetint="0,100,180,100"
+      minbodytint="0,100,180,80"
+      maxbodytint="0,100,180,80"
+      minspeedmultiplier="0.7"
+      maxspeedmultiplier="0.7"
+      tag="poisoned">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="10" />
+      </StatusEffect>
+      <StatusEffect target="Character" setvalue="true">
+        <Conditional healthpercentage="lt 90"/>
+        <Affliction identifier="stun" amount="1" />
+      </StatusEffect>
+      <StatusEffect target="Character">
+        <Affliction identifier="organdamage" amount="15" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true">
+        <ReduceAffliction identifier="huskinfection" amount="50" />
+		<ReduceAffliction identifier="cobaltpoisoning" amount="50" />
+      </StatusEffect>
+    </Effect>
+    <Effect minstrength="99" maxstrength="100"
+      strengthchange="5"
+      minscreendistort="1.0"
+      maxscreendistort="1.0"
+      minscreenblur="1.0"
+      maxscreenblur="1.0"
+      minfacetint="0,100,180,100"
+      maxfacetint="0,100,180,100"
+      minbodytint="0,100,180,80"
+      maxbodytint="0,100,180,80"
+      minspeedmultiplier="0.7"
+      maxspeedmultiplier="0.7"
+      tag="poisoned">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="10" />
+      </StatusEffect>
+      <StatusEffect target="Character" setvalue="true">
+        <Conditional healthpercentage="lt 90"/>
+        <Affliction identifier="stun" amount="1" />
+      </StatusEffect>
+      <StatusEffect target="Character">
+        <Affliction identifier="organdamage" amount="60" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true" multiplyafflictionsbymaxvitality="true" ConditionalComparison="And">
+        <Conditional IsHuman="false"/>
+        <Conditional healthpercentage="gt 50"/>
+        <Affliction identifier="arsenicpoisoning" amount="-9999" probability="0.075" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true">
+        <ReduceAffliction identifier="huskinfection" amount="100" />
+      </StatusEffect>
+    </Effect>
+    <icon texture="Content/UI/MainIconsAtlas.png" sourcerect="640,640,128,128" color="106,106,106,255" origin="0,0"/>
+  </Affliction>
+
+  <Affliction
+    name="Cobalt poisoning"
+    identifier="cobaltpoisoning"
+    description="Severe poisoning due to elevated levels of cobalt in the body."
+    type="poison"
+    causeofdeathdescription="Died of cobalt poisoning."
+    selfcauseofdeathdescription="You have died of cobalt poisoning."
+    limbspecific="false"
+    indicatorlimb="Torso"
+    showiconthreshold="30"
+    showinhealthscannerthreshold="15"
+    treatmentthreshold="30"
+    karmachangeonapplied="-100"
+    maxstrength="100"
+    affectmachines="false"
+    healcostmultiplier="0"
+    basehealcost="500"
+    MedicalSkillGain="4.0">
+    <Effect minstrength="0" maxstrength="10"
+      strengthchange="-0.25"
+      minscreendistort="0.0"
+      maxscreendistort="0.4"
+      minscreenblur="0.0"
+      maxscreenblur="0.4"
+      minfacetint="0,100,180,0"
+      maxfacetint="0,100,180,20">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="5" />
+      </StatusEffect>
+    </Effect>
+    <Effect minstrength="10" maxstrength="30"
+      strengthchange="1"
+      minscreendistort="0.4"
+      maxscreendistort="0.8"
+      minscreenblur="0.4"
+      maxscreenblur="0.4"
+      minfacetint="0,100,180,20"
+      maxfacetint="0,100,180,40"
+      minbodytint="0,100,180,0"
+      maxbodytint="0,100,180,20"
+      minspeedmultiplier="1.0"
+      maxspeedmultiplier="0.9">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="5" />
+		<Affliction identifier="radiationsickness" amount="1" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true">
+        <ReduceAffliction identifier="huskinfection" amount="4" />
+      </StatusEffect>
+    </Effect>
+    <Effect minstrength="30" maxstrength="50"
+      strengthchange="1"
+      minscreendistort="0.0"
+      maxscreendistort="1"
+      minscreenblur="0.0"
+      maxscreenblur="1"
+      minfacetint="0,100,180,40"
+      maxfacetint="0,100,180,60"
+      minbodytint="0,100,180,0"
+      maxbodytint="0,100,180,40"
+      minspeedmultiplier="0.9"
+      maxspeedmultiplier="0.7">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="10" />
+	  </StatusEffect>
+	  <StatusEffect target="Character">
+		<Affliction identifier="sheerheartattack" amount="100" probability="0.05" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true">
+        <ReduceAffliction identifier="huskinfection" amount="8" />
+      </StatusEffect>
+    </Effect>
+    <Effect minstrength="50" maxstrength="75"
+      strengthchange="2"
+      minscreendistort="0.8"
+      maxscreendistort="1.0"
+      minscreenblur="0.8"
+      maxscreenblur="1.0"
+      minfacetint="0,100,180,60"
+      maxfacetint="0,100,180,100"
+      minbodytint="0,100,180,40"
+      maxbodytint="0,100,180,80"
+      minspeedmultiplier="0.7"
+      maxspeedmultiplier="0.7"
+      tag="poisoned">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="5" />
+		<Affliction identifier="radiationsickness" amount="3" />
+      </StatusEffect>
+      <StatusEffect target="Character" setvalue="true">
+        <Conditional healthpercentage="lt 75"/>
+        <Affliction identifier="stun" amount="1" />
+      </StatusEffect>
+      <StatusEffect target="Character">
+        <Affliction identifier="organdamage" amount="10" />
+		<Affliction identifier="sheerheartattack" amount="100" probability="0.05" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true">
+        <ReduceAffliction identifier="huskinfection" amount="20" />
+      </StatusEffect>
+    </Effect>
+    <Effect minstrength="75" maxstrength="99"
+      strengthchange="4"
+      minscreendistort="1.0"
+      maxscreendistort="1.0"
+      minscreenblur="1.0"
+      maxscreenblur="1.0"
+      minfacetint="0,100,180,100"
+      maxfacetint="0,100,180,100"
+      minbodytint="0,100,180,80"
+      maxbodytint="0,100,180,80"
+      minspeedmultiplier="0.7"
+      maxspeedmultiplier="0.7"
+      tag="poisoned">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="5" />
+		<Affliction identifier="radiationsickness" amount="3" />
+      </StatusEffect>
+      <StatusEffect target="Character" setvalue="true">
+        <Conditional healthpercentage="lt 90"/>
+        <Affliction identifier="stun" amount="1" />
+      </StatusEffect>
+      <StatusEffect target="Character">
+        <Affliction identifier="organdamage" amount="30" />
+		<Affliction identifier="sheerheartattack" amount="100" probability="0.05" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true">
+        <ReduceAffliction identifier="huskinfection" amount="50" />
+      </StatusEffect>
+    </Effect>
+    <Effect minstrength="99" maxstrength="100"
+      strengthchange="5"
+      minscreendistort="1.0"
+      maxscreendistort="1.0"
+      minscreenblur="1.0"
+      maxscreenblur="1.0"
+      minfacetint="0,100,180,100"
+      maxfacetint="0,100,180,100"
+      minbodytint="0,100,180,80"
+      maxbodytint="0,100,180,80"
+      minspeedmultiplier="0.7"
+      maxspeedmultiplier="0.7"
+      tag="poisoned">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="5" />
+		<Affliction identifier="radiationsickness" amount="3" />
+      </StatusEffect>
+      <StatusEffect target="Character" setvalue="true">
+        <Conditional healthpercentage="lt 90"/>
+        <Affliction identifier="stun" amount="1" />
+      </StatusEffect>
+      <StatusEffect target="Character">
+        <Affliction identifier="organdamage" amount="60" />
+		<Affliction identifier="sheerheartattack" amount="100" probability="0.3" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true" multiplyafflictionsbymaxvitality="true" ConditionalComparison="And">
+        <Conditional IsHuman="false"/>
+        <Conditional healthpercentage="gt 50"/>
+        <Affliction identifier="cobaltpoisoning" amount="-9999" probability="0.075" />
+      </StatusEffect>
+      <StatusEffect target="Character" interval="1" disabledeltatime="true">
+        <ReduceAffliction identifier="huskinfection" amount="100" />
+      </StatusEffect>
+    </Effect>
+    <icon texture="Content/UI/MainIconsAtlas.png" sourcerect="640,640,128,128" color="106,106,106,255" origin="0,0"/>
+  </Affliction>
+
+  <Affliction
+    name="VN neurotoxicity"
+    identifier="vnpoisoning"
+    description="Lethal poisoning due to neurotoxic buildup of AChE, blocking nerve and muscle function. Untreated, will kill within minutes."
+    type="poison"
+    causeofdeathdescription="Died of VN neurotoxicity."
+    selfcauseofdeathdescription="You have died of VN neurotoxicity."
+    limbspecific="false"
+    indicatorlimb="Torso"
+    showiconthreshold="30"
+    showinhealthscannerthreshold="15"
+    treatmentthreshold="30"
+    karmachangeonapplied="-100"
+    maxstrength="100"
+    affectmachines="false"
+    healcostmultiplier="0"
+    basehealcost="500"
+    MedicalSkillGain="4.0">
+    <Effect minstrength="0" maxstrength="100"
+      strengthchange="1"
+      minscreendistort="0"
+      maxscreendistort="1.0"
+      minscreenblur="0"
+      maxscreenblur="1.0"
+      minfacetint="0,0,0,0"
+      maxfacetint="0,100,180,100"
+      minbodytint="0,0,0,0"
+      maxbodytint="0,100,180,80"
+      minspeedmultiplier="1"
+      maxspeedmultiplier="0"
+      tag="poisoned">
+      <StatusEffect target="Character" multiplyafflictionsbymaxvitality="true">
+        <Affliction identifier="nausea" amount="5" />
+		<Affliction identifier="paralysis" amount="3" />
+        <Affliction identifier="oxygenlow" amount="3" />
+      </StatusEffect>
+      <StatusEffect target="Character" setvalue="true">
+        <Conditional healthpercentage="lt 90"/>
+        <Affliction identifier="stun" amount="1" />
+      </StatusEffect>
+    </Effect>
+    <icon texture="Content/UI/MainIconsAtlas.png" sourcerect="640,640,128,128" color="106,106,106,255" origin="0,0"/>
+  </Affliction>
+
+  <InternalDamage
+    name="Heart Attack"
+    identifier="sheerheartattack"
+    description="A sudden heart attack brought on by cobalt induced cardiomyopathy."
+    type="damage"
+    causeofdeathdescription="Died of a heart attack."
+    selfcauseofdeathdescription="You have died of heart attack."
+    limbspecific="false"
+	indicatorlimb="Torso"
+    maxstrength="100"
+    damageoverlayalpha="0.1">
+    <Effect minstrength="0" maxstrength="100" multiplybymaxvitality="true"
+      minvitalitydecrease="0"
+      maxvitalitydecrease="2"/>
+    <icon texture="%MODDIR%/Afflictions/heart.png" sourcerect="0,0,127,127" color="200,34,34,255" origin="0,0"/>
+  </InternalDamage>
+  
+  <Affliction name="High" identifier="high" type="debuff" translationoverride="drunk" limbspecific="false" indicatorlimb="Head" activationthreshold="20" maxstrength="100" affectmachines="false">
+<!-- no effects at this point -->
+<Effect minstrength="0" maxstrength="20" strengthchange="-0.1"/>
+<Effect minstrength="20" maxstrength="40" minscreendistort="0" maxscreendistort="0.1" strengthchange="-0.1" minfacetint="255,0,0,0" maxfacetint="255,0,0,50"> </Effect>
+<Effect minstrength="40" maxstrength="80" minscreendistort="0.1" maxscreendistort="1.0" minscreenblur="0.1" maxscreenblur="0.5" strengthchange="-0.2" minradialdistort="0.0" maxradialdistort="2.0" dialogflag="DrunkMedium" minfacetint="255,0,0,50" maxfacetint="255,0,0,100"> </Effect>
+<Effect minstrength="80" maxstrength="100" minscreendistort="1.0" maxscreendistort="3.0" minscreenblur="0.5" maxscreenblur="1.0" strengthchange="-0.2" minradialdistort="2.0" maxradialdistort="3.0" dialogflag="DrunkHigh" minfacetint="255,0,0,150" maxfacetint="255,0,0,150"> </Effect>
+<icon texture="Content/UI/MainIconsAtlas.png" sourcerect="384,640,128,128" color="170,194,147,255" origin="0,0"/>
+</Affliction>
+</Afflictions>

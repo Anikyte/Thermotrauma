@@ -1,0 +1,66 @@
+namespace Thermotrauma.Fluids;
+
+/// <summary>
+/// Fluid held inside an inline device on its way through, with a ledger of the volume each phase was drawn as.
+/// </summary>
+public sealed class FluidChamber
+{
+    public FluidPacket Contents { get; } = new();
+
+    private double liquidLiters, gasLiters;
+
+    public double Liters => liquidLiters + gasLiters;
+
+    public bool IsEmpty => Contents.IsEmpty;
+
+    public double Available(PhaseMask phases)
+        => ((phases & PhaseMask.Liquid) != 0 ? liquidLiters : 0.0) + ((phases & PhaseMask.Gas) != 0 ? gasLiters : 0.0);
+
+    public void Insert(FluidPacket fluid, double liters)
+    {
+        double liquid = fluid.Gas.IsEmpty ? liters : Math.Min(liters, fluid.Liquid.TotalLiquidVolume);
+        liquidLiters += liquid;
+        gasLiters += liters - liquid;
+        Contents.Merge(fluid);
+    }
+
+    /// <summary>Moves everything, ledger included, into <paramref name="target"/>.</summary>
+    public void MoveTo(FluidChamber target)
+    {
+        target.Contents.Merge(Contents);
+        target.liquidLiters += liquidLiters;
+        target.gasLiters += gasLiters;
+        liquidLiters = gasLiters = 0.0;
+    }
+
+    /// <summary>Removes up to <paramref name="liters"/> of the given phases, each phase in proportion to its volume.</summary>
+    /// <returns>The fluid and the volume it was held as.</returns>
+    public (FluidPacket Fluid, double Liters) Extract(double liters, PhaseMask phases)
+    {
+        var result = new FluidPacket();
+        bool liquid = (phases & PhaseMask.Liquid) != 0, gas = (phases & PhaseMask.Gas) != 0;
+        double available = Available(phases);
+        if (available <= 0.0)
+        {
+            // Rounding can leave fluid with no volume on the ledger; let it go with whatever's asked.
+            if (liquid) { result.Liquid.Merge(Contents.Liquid); }
+            if (gas) { result.Gas.Merge(Contents.Gas); }
+            return (result, 0.0);
+        }
+        double fraction = Math.Min(1.0, liters / available);
+        double moved = 0.0;
+        if (liquid)
+        {
+            result.Liquid.Merge(Contents.Liquid.ExtractFraction(fraction));
+            moved += liquidLiters * fraction;
+            liquidLiters = Contents.Liquid.IsEmpty ? 0.0 : liquidLiters * (1.0 - fraction);
+        }
+        if (gas)
+        {
+            result.Gas.Merge(Contents.Gas.ExtractFraction(fraction));
+            moved += gasLiters * fraction;
+            gasLiters = Contents.Gas.IsEmpty ? 0.0 : gasLiters * (1.0 - fraction);
+        }
+        return (result, moved);
+    }
+}

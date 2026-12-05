@@ -1,0 +1,215 @@
+<Items>
+	<Item identifier="cobaltite" name="cobaltite" category="Material" Tags="smallitem,ore" maxstacksize="32" maxstacksizecharacterinventory="8" canbepicked="true" description="" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light">
+		<PreferredContainer primary="mineralcab" secondary="storagecab" />
+		<Price baseprice="250" sold="false">
+			<Price storeidentifier="merchantoutpost" multiplier="1.1" />
+			<Price storeidentifier="merchantcity" multiplier="1.25" />
+			<Price storeidentifier="merchantresearch" />
+			<Price storeidentifier="merchantmilitary" />
+			<Price storeidentifier="merchantmine" multiplier="0.75" />
+		</Price>
+		<Deconstruct time="5">
+			<Item identifier="cobalt" />
+			<Item identifier="iron" />
+			<Item identifier="arsenic" />
+			<!--Item identifier="sulphur" /-->
+		</Deconstruct>
+		<!-- TODO: sprite and inventory icon -->
+		<ContainedSprite texture="Content/Items/Materials/MineralEnvironment.png" usewhenattached="true" decorativespritebehavior="HideWhenNotVisible" depth="0.55" sourcerect="0,189,83,91" origin="0.5,0.5" />
+		<Sprite texture="Content/Items/Materials/Minerals.png" depth="0.3" sourcerect="405,898,92,104" origin="0.5,0.5" />
+		<DecorativeSprite texture="Content/Items/Materials/MineralEnvironment.png" depth="0.49" sourcerect="0,189,83,91" offset="20,0" randomrotation="-20,20" randomscale="0.8,1.5" randomoffset="30,30" origin="0.5,0.5" randomgroupid="1" />
+		<DecorativeSprite texture="Content/Items/Materials/MineralEnvironment.png" depth="0.48" sourcerect="87,189,83,91" offset="20,0" randomrotation="-20,20" randomscale="0.8,1.5" randomoffset="30,30" origin="0.5,0.5" randomgroupid="1" />
+		<DecorativeSprite texture="Content/Items/Materials/MineralEnvironment.png" depth="0.51" sourcerect="172,189,84,91" offset="-20,0" randomrotation="-20,20" randomscale="0.8,1.5" randomoffset="30,30" origin="0.5,0.5" randomgroupid="1" />
+		<Body radius="40" width="20" density="25" />
+		<LevelResource deattachduration="4" randomoffsetfromwall="80">
+			<Commonness commonness="0.0" abysscommonness="20" />
+			<Commonness commonness="0.10" cavecommonness="0.15" abysscommonness="20" leveltype="europanridge" />
+			<Commonness commonness="0.50" cavecommonness="0.6" abysscommonness="50" leveltype="theaphoticplateau" />
+			<Commonness commonness="0.75" cavecommonness="0.8" abysscommonness="50" leveltype="thegreatsea" />
+			<Commonness commonness="0.75" cavecommonness="0.8" abysscommonness="100" leveltype="hydrothermalwastes" />
+			<RequiredItem items="cuttingequipment" type="Equipped" />
+		</LevelResource>
+		<Holdable slots="Any,RightHand,LeftHand" msg="ItemMsgUsePlasmaCutter" handle1="0,0" pickingtime="5.0" attachable="true" reattachable="false" />
+	</Item>
+
+	<Item identifier="cobalt" name="Cobalt" tags="hot" condition="100" category="material" maxstacksize="16" scale="0.4">
+		<!--<PreferredContainer primary="leadpig" secondary="reactorcab"/>-->
+		<InventoryIcon texture="%ModDir%/CraftingElements1.png" sourcerect="46,54,54,26" origin="0.5,0.5" />
+		<Sprite texture="%ModDir%/CraftingElements1.png" sourcerect="46,54,54,26" origin="0.5,0.5" />
+		<Body width="10" height="10" density="30" />
+		<Pickable slots="LeftHand,RightHand,Any" msg="ItemMsgPickUpSelect"/>
+		<Fabricate suitablefabricators="fabricator" requiredtime="60">
+			<RequiredSkill identifier="electrical" level="40"/>
+			<RequiredItem identifier="depletedfuel"/>
+		</Fabricate>
+		<LightComponent castshadows="false" pulseamount="0.2" pulsespeed="0.2" range="50" lightcolor="24,188,255,10" ison="false">
+			<StatusEffect type="InWater" target="This" ison="True"/>
+			<StatusEffect type="NotInWater" target="This" ison="False"/>
+			<StatusEffect type="NotInWater" target="NearbyCharacters" interval="5">
+				<!--todo: check not in lead pig-->
+				<Affliction identifier="radiationsickness" strength="1"/>
+			</StatusEffect>
+		</LightComponent>
+	</Item>
+
+
+
+	<!--<Item name="Yellowcake" identifier="yellowcake" tags="hot" condition="50" category="material" maxstacksize="16" scale="0.5">
+		#<PreferredContainer primary="nukecrate" secondary="reactorcab"/>
+		<InventoryIcon texture="%ModDir%/CraftingElements1.png" sourcerect="0,0,22,42" origin="0.5,0.5" />
+		<Sprite texture="%ModDir%/CraftingElements1.png" sourcerect="0,0,22,42" origin="0.5,0.5" />
+		<Body width="10" height="10" density="30" />
+		<Pickable slots="LeftHand,RightHand,Any" msg="ItemMsgPickUpSelect"/>
+		<Fabricate suitablefabricators="fabricator" requiredtime="180">
+			<RequiredSkill identifier="electrical" level="40"/>
+			#don't @ me about how "it's ammonia not chlorine." i don't care and i didn't ask.
+			<RequiredItem identifier="chlorine"/>
+			<RequiredItem identifier="uranium"/>
+		</Fabricate>
+		<LightComponent castshadows="false" pulseamount="0.2" pulsespeed="0.2" range="50" lightcolor="24,188,255,100" ison="false">
+			<StatusEffect type="InWater" target="This" ison="True"/>
+			<StatusEffect type="NotInWater" target="This" ison="False"/>
+			<StatusEffect type="NotInWater" target="NearbyCharacters" interval="1">
+				#todo: check not in lead pig
+				<Affliction identifier="radiationsickness" strength="3"/>
+			</StatusEffect>
+		</LightComponent>
+	</Item>-->
+
+<!-- todo: stacked heu explodes or gives off a fuckton of radiation or smthn-->
+	<Item name="Weapons Grade Uranium" identifier="enricheduranium" tags="hot" condition="50" category="material" maxstacksize="16" scale="0.4">
+		<!--<PreferredContainer primary="leadpig" secondary="reactorcab"/>-->
+		<InventoryIcon texture="%ModDir%/CraftingElements1.png" sourcerect="46,0,54,26" origin="0.5,0.5" />
+		<Sprite texture="%ModDir%/CraftingElements1.png" sourcerect="46,0,54,26" origin="0.5,0.5" />
+		<Body width="10" height="10" density="30" />
+		<Pickable slots="LeftHand,RightHand,Any" msg="ItemMsgPickUpSelect"/>
+		<Fabricate suitablefabricators="fabricator" requiredtime="300">
+			<RequiredSkill identifier="electrical" level="40"/>
+			<RequiredItem identifier="uranium" amount="10"/>
+			<RequiredItem identifier="chlorine" amount="5"/>
+		</Fabricate>
+		<!--<Fabricate suitablefabricators="fabricator" requiredtime="60">
+			<RequiredSkill identifier="electrical" level="40"/>
+			<RequiredItem identifier="depletedfuel"/>
+		</Fabricate>-->
+		<LightComponent castshadows="false" pulseamount="0.2" pulsespeed="0.2" range="50" lightcolor="24,188,255,100" ison="false">
+			<StatusEffect type="InWater" target="This" ison="True"/>
+			<StatusEffect type="NotInWater" target="This" ison="False"/>
+			<StatusEffect type="NotInWater" target="NearbyCharacters" interval="1">
+				<!--todo: check not in lead pig-->
+				<Affliction identifier="radiationsickness" strength="3"/>
+			</StatusEffect>
+		</LightComponent>
+	</Item>
+
+<!-- todo: stacked plutonium explodes or gives off a fuckton of radiation or smthn-->
+	<Item name="Weapons Grade Plutonium" identifier="plutonium" tags="hot" condition="50" category="material" maxstacksize="16" scale="0.4">
+		<!--<PreferredContainer primary="leadpig" secondary="reactorcab"/>-->
+		<InventoryIcon texture="%ModDir%/CraftingElements1.png" sourcerect="46,27,54,26" origin="0.5,0.5" />
+		<Sprite texture="%ModDir%/CraftingElements1.png" sourcerect="46,27,54,26" origin="0.5,0.5" />
+		<Body width="10" height="10" density="30" />
+		<Pickable slots="LeftHand,RightHand,Any" msg="ItemMsgPickUpSelect"/>
+		<Fabricate suitablefabricators="fabricator" requiredtime="60">
+			<RequiredSkill identifier="electrical" level="40"/>
+			<RequiredItem identifier="depletedfuel"/>
+		</Fabricate>
+		<LightComponent castshadows="false" pulseamount="0.2" pulsespeed="0.2" range="50" lightcolor="24,188,255,100" ison="false">
+			<StatusEffect type="InWater" target="This" ison="True"/>
+			<StatusEffect type="NotInWater" target="This" ison="False"/>
+			<StatusEffect type="NotInWater" target="NearbyCharacters" interval="1">
+				<!--todo: check not in lead pig-->
+				<Affliction identifier="radiationsickness" strength="3"/>
+			</StatusEffect>
+		</LightComponent>
+	</Item>
+
+	<Item name="Heavily Enriched Uranium Fuel Rod" identifier="heurod" category="Fuel" Tags="smallitem,reactorfuel" maxstacksize="8" allowasextracargo="true" cargocontaineridentifier="metalcrate" health="400" scale="0.5">
+		<PreferredContainer primary="reactorcab"/>
+		<Price baseprice="400" sold="false" displaynonempty="true">
+			<Price storeidentifier="merchantoutpost" />
+			<Price storeidentifier="merchantcity" multiplier="0.9" />
+			<Price storeidentifier="merchantresearch" multiplier="1.25" />
+			<Price storeidentifier="merchantmilitary" multiplier="1.25" />
+			<Price storeidentifier="merchantmine" multiplier="1.1" />
+		</Price>
+		<Deconstruct time="15">
+			<Item identifier="steel" />
+			<Item identifier="lead" />
+			<Item identifier="enricheduranium" mincondition="0.95" />
+		</Deconstruct>
+		<Fabricate suitablefabricators="fabricator" requiredtime="25" requiresrecipe="true">
+			<RequiredSkill identifier="electrical" level="40" />
+			<RequiredItem identifier="steel" />
+			<RequiredItem identifier="lead" amount="2" />
+			<RequiredItem identifier="enricheduranium" />
+		</Fabricate>
+		<Fabricate suitablefabricators="fabricator" displayname="recycleitem" requiredtime="10" requiresrecipe="true">
+			<RequiredSkill identifier="electrical" level="40" />
+			<RequiredItem identifier="enricheduranium" />
+			<RequiredItem identifier="heurod" mincondition="0.0" maxcondition="0.1" usecondition="false" />
+		</Fabricate>
+		<InventoryIcon texture="Content/Items/JobGear/TalentGear.png" sourcerect="67,176,62,61" origin="0.5,0.5" />
+		<Sprite texture="Content/Items/JobGear/TalentGear.png" depth="0.55" sourcerect="190,60,20,71" origin="0.5,0.5" />
+		<Body radius="6" height="55" density="30" />
+		<LightComponent allowingameediting="false" lightcolor="60,200,150,150" canbeselected="false" range="300.0" ison="true" />
+		<Holdable handle1="0,0" slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect">
+			<StatusEffect type="NotInWater" target="NearbyCharacters" range="125" interval="1" disabledeltatime="true">
+				<Affliction identifier="radiationsickness" strength="2" />
+			</StatusEffect>
+		</Holdable>
+		<ItemContainer hideitems="true" capacity="1" itemrotation="90" drawinventory="false" canbeselected="false" SpawnWithId="nucleargunbolt" removecontaineditemsondeconstruct="true" showcontainedstateindicator="false">
+			<Containable items="nucleargunbolt" />
+			<StatusEffect type="OnUse" target="This" condition="-20" disabledeltatime="true">
+				<SpawnItem identifiers="nucleargunbolt" spawnposition="ThisInventory" />
+			</StatusEffect>
+		</ItemContainer>
+		<Quality>
+			<QualityStat stattype="Condition" value="0.1" />
+		</Quality>
+	</Item>
+
+	<Item name="Plutonium Fuel Rod" identifier="plutoniumfuelrod" category="Fuel" Tags="smallitem,reactorfuel" maxstacksize="8" allowasextracargo="true" cargocontaineridentifier="metalcrate" health="400" scale="0.5">
+		<PreferredContainer primary="reactorcab"/>
+		<Price baseprice="400" sold="false" displaynonempty="true">
+			<Price storeidentifier="merchantoutpost" />
+			<Price storeidentifier="merchantcity" multiplier="0.9" />
+			<Price storeidentifier="merchantresearch" multiplier="1.25" />
+			<Price storeidentifier="merchantmilitary" multiplier="1.25" />
+			<Price storeidentifier="merchantmine" multiplier="1.1" />
+		</Price>
+		<Deconstruct time="15">
+			<Item identifier="steel" />
+			<Item identifier="lead" />
+			<Item identifier="plutonium" mincondition="0.95" />
+		</Deconstruct>
+		<Fabricate suitablefabricators="fabricator" requiredtime="25" requiresrecipe="true">
+			<RequiredSkill identifier="electrical" level="50" />
+			<RequiredItem identifier="steel" />
+			<RequiredItem identifier="lead" amount="2" />
+			<RequiredItem identifier="plutonium" />
+		</Fabricate>
+		<Fabricate suitablefabricators="fabricator" displayname="recycleitem" requiredtime="10" requiresrecipe="true">
+			<RequiredSkill identifier="electrical" level="50" />
+			<RequiredItem identifier="plutonium" />
+			<RequiredItem identifier="plutoniumfuelrod" mincondition="0.0" maxcondition="0.1" usecondition="false" />
+		</Fabricate>
+		<InventoryIcon texture="Content/Items/JobGear/TalentGear.png" sourcerect="67,176,62,61" origin="0.5,0.5" />
+		<Sprite texture="Content/Items/JobGear/TalentGear.png" depth="0.55" sourcerect="190,60,20,71" origin="0.5,0.5" />
+		<Body radius="6" height="55" density="30" />
+		<LightComponent allowingameediting="false" lightcolor="60,200,150,150" canbeselected="false" range="300.0" ison="true" />
+		<Holdable handle1="0,0" slots="Any,RightHand,LeftHand" msg="ItemMsgPickUpSelect">
+			<StatusEffect type="NotInWater" target="NearbyCharacters" range="125" interval="1" disabledeltatime="true">
+				<Affliction identifier="radiationsickness" strength="3" />
+			</StatusEffect>
+		</Holdable>
+		<ItemContainer hideitems="true" capacity="1" itemrotation="90" drawinventory="false" canbeselected="false" SpawnWithId="nucleargunbolt" removecontaineditemsondeconstruct="true" showcontainedstateindicator="false">
+			<Containable items="nucleargunbolt" />
+			<StatusEffect type="OnUse" target="This" condition="-20" disabledeltatime="true">
+				<SpawnItem identifiers="nucleargunbolt" spawnposition="ThisInventory" />
+			</StatusEffect>
+		</ItemContainer>
+		<Quality>
+			<QualityStat stattype="Condition" value="0.1" />
+		</Quality>
+	</Item>
+</Items>

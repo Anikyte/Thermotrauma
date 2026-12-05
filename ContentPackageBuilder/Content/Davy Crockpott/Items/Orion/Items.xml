@@ -1,0 +1,129 @@
+<Items>
+    <Override>
+    <Item identifier="nucleargun" name="Project ORION" description="Considered by some to be 'the worst thing ever created by man,' the ORION weapon is the result of cutting the back end off of a nuclear reactor and replacing the radiation shielding with a pistol grip and underbarrel attachment system. \n\n
+
+	The resultant device creates so much radiation that it can only be operated in (relative) safety from behind multiple layers of depleted fuel. As a side effect, it also produces several megawatts of heat, boiling all water in the area, and causing additional, non-radiation burns." category="Weapon" cargocontaineridentifier="nukecrate" allowasextracargo="true" tags="mediumitem,weapon,gun,mountableweapon" Scale="0.5" impactsoundtag="impact_metal_heavy">
+        
+        <RepairTool firedamage="10.0" structurefixamount="-0.5" range="500" barrelpos="55,10" combatpriority="80" repairmultiple="true" repairthroughwalls="false" maxoverlappingwalldist="0.0" repairthroughholes="true" levelwallfixamount="-5.0" targetforce="10">
+            <RequiredItems items="reactorfuel" type="Contained" msg="ItemMsgAmmoRequired" />
+            <RequiredSkill identifier="mechanical" level="50" />
+            <StatusEffect type="OnUse" targettype="this"> <!--todo make loop shorter-->
+                <sound file="%MODDIR%/Items/Orion/orionloop.ogg" type="OnUse" range="1500.0" loop="true" volume="15"/>
+            </StatusEffect>
+            
+            <Propulsion force="-60" usablein="both">
+                <RequiredItems items="reactorfuel" type="Contained" />
+            </Propulsion>
+            <!--			<StatusEffect type="OnUse" targettype="Contained" targets="weldingfueltank" delay="1.0" stackable="false" Condition="0" setvalue="true">
+                            <sound file="Content/Items/Weapons/ExplosionSmall1.ogg" range="2000" />
+                            <sound file="Content/Items/Weapons/ExplosionSmall2.ogg" range="2000" />
+                            <sound file="Content/Items/Weapons/ExplosionSmall3.ogg" range="2000" />
+                            <Explosion range="150.0" force="3" applyfireeffects="false" >
+                            <Affliction identifier="burn" strength="25" />
+                            <Affliction identifier="stun" strength="5" />
+                            </Explosion>
+                        </StatusEffect>-->
+            <!-- 			 todo: add cherenkov radiation-->
+            <ParticleEmitter particle="nukeplasma" particlespersecond="50" copyentityangle="true"/>
+            <ParticleEmitterHitStructure particle="plasmaspark" particlespersecond="100" anglemin="-40" anglemax="40" velocitymin="100" velocitymax="800" />
+            <ParticleEmitterHitStructure particle="plasmasmoke" particlespersecond="3" anglemin="-5" anglemax="5" velocitymin="10" velocitymax="20" />
+            <ParticleEmitterHitItem identifiers="door,hatch,ductblock" particle="plasmaspark" particlespersecond="100" anglemin="-40" anglemax="40" velocitymin="100" velocitymax="800" />
+            <ParticleEmitterHitItem identifiers="door,hatch,ductblock" particle="plasmasmoke" particlespersecond="3" anglemin="-5" anglemax="5" velocitymin="10" velocitymax="100" />
+            <ParticleEmitterHitItem identifiers="ore" particle="iceshards" particlespersecond="5" anglemin="-40" anglemax="40" velocitymin="10" velocitymax="300" scalemin="0.5" scalemax="1.0" />
+            <ParticleEmitterHitCharacter particle="fleshsmoke" particlespersecond="3" anglemin="-5" anglemax="5" velocitymin="0" velocitymax="50" />
+            <Fixable identifier="structure" />
+            <LightComponent LightColor="24,188,255,100" range="50" Flicker="0.5">
+                <sprite texture="Content/Lights/pointlight_rays.png" scale="0.5" origin="0.5,0.5" />
+            </LightComponent>
+        </RepairTool>
+
+
+
+        <Price baseprice="900" sold="false">
+            <Price storeidentifier="merchantoutpost" multiplier="1.5"/>
+            <Price storeidentifier="merchantcity" multiplier="1.25"/>
+            <Price storeidentifier="merchantresearch" multiplier="1" minavailable="1" maxavailable="2" sold="true">
+                <Reputation faction="coalition" min="90"/>
+                <Reputation faction="separatist" min="90"/>
+            </Price>
+            <Price storeidentifier="merchantmilitary" multiplier="1.25"/>
+            <Price storeidentifier="merchantmine" multiplier="1.25"/>
+        </Price>
+        <Deconstruct time="10">
+            <Item identifier="copper"/>
+            <Item identifier="plastic"/>
+            <Item identifier="lead"/>
+            <Item identifier="titaniumaluminiumalloy"/>
+            <Item identifier="fulgurium"/>
+        </Deconstruct>
+        <Fabricate suitablefabricators="fabricator" requiredtime="70" requiresrecipe="true">
+            <RequiredSkill identifier="electrical" level="65"/>
+            <RequiredItem identifier="fpgacircuit"/>
+            <RequiredItem identifier="lead" amount="2"/>
+            <RequiredItem identifier="titaniumaluminiumalloy" amount="2"/>
+            <RequiredItem identifier="fulgurium" amount="2"/>
+        </Fabricate>
+        <Sprite texture="Content/Items/JobGear/TalentGear.png" sourcerect="271,127,240,66" depth="0.55" origin="0.5,0.5"/>
+        <Body width="238" height="63" density="25"/>
+        <Holdable slots="RightHand+LeftHand" controlpose="true" holdpos="60,-15" aimpos="70,4" handle1="-50,-10" handle2="10,-3" holdangle="-25"/>
+        <Wearable slots="Bag" msg="ItemMsgEquipSelect" canbeselected="false" canbepicked="true" pickkey="Select">
+            <sprite name="Nuclear Gun Worn" texture="Content/Items/JobGear/TalentGear.png" canbehiddenbyotherwearables="false" rotation="90" depth="0.6" sourcerect="270,127,240,66" limb="Torso" depthlimb="LeftArm" scale="0.5" origin="0.5,0.8"/>
+        </Wearable>
+        <RangedWeapon reload="0.5" holdtrigger="true" barrelpos="118,14" spread="0" unskilledspread="10" combatPriority="80" drawhudwhenequipped="true" crosshairscale="0.2" maxchargetime="0.75" ChargeSoundWindupPitchSlide="0.5,1.5">
+            <Crosshair texture="Content/Items/Weapons/Crosshairs.png" sourcerect="0,256,256,256"/>
+            <CrosshairPointer texture="Content/Items/Weapons/Crosshairs.png" sourcerect="256,256,256,256"/>
+            
+            <ParticleEmitter particle="FlareBubbles" scalemin="1.4" scalemax="1.8" particleamount="14" anglemin="0" anglemax="360" velocitymin="0" velocitymax="50"/>
+            <ParticleEmitter particle="GlowDot" scalemin="4.0" scalemax="4.0" particleamount="20" anglemin="0" anglemax="360" velocitymin="0" velocitymax="0" colormultiplier="10,235,195,255"/>
+            <ParticleEmitterCharge particle="chargenucleargun" particlespersecond="60" scalemultiplier="0.75,0.75" scalemin="1.0" scalemax="1.0" anglemax="360"/>
+            
+            <Sound file="Content/Items/JobGear/Engineer/WEAPONS_rapidFissileAccelerator.ogg" type="OnUse" range="3000" selectionmode="Random"/>
+            <Sound file="Content/Items/JobGear/Engineer/WEAPONS_rapidFissileAccelerator2.ogg" type="OnUse" range="3000"/>
+            <Sound file="Content/Items/JobGear/Engineer/WEAPONS_rapidFissileAccelerator3.ogg" type="OnUse" range="3000"/>
+            <Sound file="Content/Items/JobGear/Engineer/WEAPONS_rapidFissileAccelerator4.ogg" type="OnUse" range="3000"/>
+            <ChargeSound file="Content/Items/JobGear/Engineer/WEAPONS_rapidFissileAcceleratorStartLoop.ogg" range="1000"/>
+            
+            <RequiredItems items="reactorfuel" type="Contained" msg="ItemMsgAmmoRequired"/>
+            <RequiredSkill identifier="weapons" level="25"/>
+            <RequiredSkill identifier="electrical" level="45"/>
+            
+            <Propulsion force="-60" usablein="both">
+                <RequiredItems items="reactorfuel" type="Contained" />
+            </Propulsion>
+            
+            <StatusEffect type="OnUse" targettype="Contained" targets="reactorfuel" Condition="-5.0" />
+            <StatusEffect type="OnSuccess" targettype="UseTarget" targets="weldable" Stuck="-60.0" />
+            <StatusEffect type="OnSuccess" targettype="UseTarget" Condition="-30.0" />
+            <StatusEffect type="OnSuccess" targettype="Limb" severlimbsprobability="0.1">
+                <Affliction identifier="burn" amount="200.0" />
+                <Affliction identifier="radiationsickness" amount="150.0" />
+            </StatusEffect>
+            <StatusEffect type="OnUse" target="This">
+                <Explosion range="300.0" force="1" shockwave="false" smoke="false" flash="true" sparks="false" flames="false" underwaterbubble="false" camerashake="1.0" />
+            </StatusEffect>
+            <StatusEffect type="OnUse" target="NearbyCharacters" interval="0.1">
+                <Affliction identifier="burn" amount="50.0" />
+                <Affliction identifier="radiationsickness" amount="200.0" />
+            </StatusEffect>
+        </RangedWeapon>
+        <ItemContainer capacity="1" maxstacksize="1" hideitems="false" itempos="10,-5" containedspritedepths="0.562,0.561" containedstateindicatorstyle="default" containedstateindicatorslot="0">
+            <Containable items="reactorfuel" rotation="90">
+                <StatusEffect type="OnContaining" target="This" delay="1.5" interval="1000000">
+                    <Sound file="%MODDIR%/Items/Orion/oriononline.ogg" range="5000" volume="15" dontmuffle="true"/>
+                </StatusEffect>
+                <StatusEffect type="OnContaining" target="This" interval="1000000">
+                    <Sound file="%MODDIR%/Items/Orion/sting.ogg" range="5000" volume="15" dontmuffle="true"/>
+                </StatusEffect>
+            </Containable>
+            <SlotIcon slotindex="0" texture="Content/UI/StatusMonitorUI.png" sourcerect="192,448,64,64" origin="0.5,0.5"/>
+        </ItemContainer>
+        <aitarget sightrange="3000" soundrange="5000" fadeouttime="5"/>
+        <Quality>
+            <QualityStat stattype="FirepowerMultiplier" value="0.1"/>
+        </Quality>
+        <SkillRequirementHint identifier="weapons" level="25"/>
+        <SkillRequirementHint identifier="electrical" level="45"/>
+    </Item>
+    </Override>
+    <!--Item name="DPU Exosuit" identifer="dpuexosuit" description=""/-->
+</Items>

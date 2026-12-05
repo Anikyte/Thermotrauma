@@ -1,0 +1,2 @@
+--todo: radiation affliction effects
+--todo: radiation sources, point fall off, los checks, dosage accumulation

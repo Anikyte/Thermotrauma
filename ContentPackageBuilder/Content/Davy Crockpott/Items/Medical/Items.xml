@@ -1,0 +1,440 @@
+<Items>
+	<Item identifier="arsenic" name="Arsenic" category="Material" maxstacksize="32" maxstacksizecharacterinventory="8" cargocontaineridentifier="chemicalcrate" Tags="smallitem,chem,poison,syringe" description="" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_metal_light" RequireAimToUse="True">
+		<Upgrade gameversion="0.10.0.0" scale="0.5" />
+		<PreferredContainer primary="toxcab" secondary="toxcontainer"/>
+		<PreferredContainer primary="wrecktoxcab,abandonedtoxcab,piratetoxcab" spawnprobability="0.05" />
+		<Price baseprice="100" minavailable="1">
+			<Price storeidentifier="merchantoutpost" sold="false" />
+			<Price storeidentifier="merchantcity" multiplier="0.9" />
+			<Price storeidentifier="merchantresearch" multiplier="0.9" />
+			<Price storeidentifier="merchantmilitary" multiplier="1.1" />
+			<Price storeidentifier="merchantmine" sold="false" multiplier="1.1" />
+			<Price storeidentifier="merchanthusk" minavailable="0" maxavailable="1" >
+				<Reputation faction="huskcult" min="50"/>
+			</Price>
+		</Price>
+		<InventoryIcon texture="%MODDIR%/Items/CraftingElements1.png" sourcerect="0,43,22,43" origin="0.5,0.5" rotation="45"/>
+		<Sprite texture="%MODDIR%/Items/CraftingElements1.png" sourcerect="0,43,22,43" depth="0.6" origin="0.5,0.5" scale="0.49"/>
+		<Body width="35" height="65" density="10.2" waterdragcoefficient="1"/>
+		<MeleeWeapon canBeCombined="true" removeOnCombined="true" slots="Any,RightHand,LeftHand" aimpos="40,5" handle1="0,0" holdangle="220" reload="1.0" msg="ItemMsgPickUpSelect" HitOnlyCharacters="true">
+			<RequiredSkill identifier="medical" level="40"/>
+			<StatusEffect type="OnSuccess" target="This" Condition="-100.0" setvalue="true"/>
+			<StatusEffect type="OnFailure" target="This" Condition="-100.0" setvalue="true"/>
+			<StatusEffect type="OnSuccess" target="UseTarget" multiplyafflictionsbymaxvitality="true">
+				<Conditional ishuman="true"/>
+				<Affliction identifier="arsenicpoisoning" amount="30" />
+			</StatusEffect>
+			<StatusEffect type="OnSuccess" target="UseTarget" multiplyafflictionsbymaxvitality="true">
+				<Conditional ishuman="false"/>
+				<Affliction identifier="arsenicpoisoning" amount="50" />
+			</StatusEffect>
+			<StatusEffect type="OnFailure" target="UseTarget" multiplyafflictionsbymaxvitality="true">
+				<!--Single dose always wears off. Two doses combined are lethal, unless the monster has lower poison vulnerability than 1. -->
+				<Affliction identifier="arsenicpoisoning" amount="10" />
+			</StatusEffect>
+			<StatusEffect type="OnSuccess" target="UseTarget">
+				<Conditional entitytype="eq Character"/>
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+			</StatusEffect>
+			<StatusEffect type="OnFailure" target="UseTarget">
+				<Conditional entitytype="eq Character"/>
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+			</StatusEffect>
+			<StatusEffect type="OnImpact" target="UseTarget" multiplyafflictionsbymaxvitality="true" AllowWhenBroken="true">
+				<Affliction identifier="stun" amount="0.1" />
+			</StatusEffect>
+			<!-- Remove the item when fully used -->
+			<StatusEffect type="OnBroken" target="This">
+				<Remove />
+			</StatusEffect>
+		</MeleeWeapon>
+		<SkillRequirementHint identifier="medical" level="40"/>
+	</Item>
+
+	<Item identifier="cobaltazine" name="Cobaltazine" description="A radioactive toxin which can cause sudden heart failure." category="Medical" maxstacksize="32" maxstacksizecharacterinventory="8" cargocontaineridentifier="chemicalcrate" Tags="smallitem,chem,poison,syringe" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_metal_light" RequireAimToUse="True">
+		<Upgrade gameversion="0.10.0.0" scale="0.5" />
+		<PreferredContainer primary="toxcab" secondary="toxcontainer"/>
+		<PreferredContainer primary="wrecktoxcab,abandonedtoxcab,piratetoxcab" spawnprobability="0.05" />
+		<Price baseprice="100" minavailable="1">
+			<Price storeidentifier="merchantoutpost" sold="false" />
+			<Price storeidentifier="merchantcity" multiplier="0.9" />
+			<Price storeidentifier="merchantresearch" multiplier="0.9" />
+			<Price storeidentifier="merchantmilitary" multiplier="1.1" />
+			<Price storeidentifier="merchantmine" sold="false" multiplier="1.1" />
+			<Price storeidentifier="merchanthusk" minavailable="0" maxavailable="1" >
+				<Reputation faction="huskcult" min="50"/>
+			</Price>
+		</Price>
+		<Fabricate suitablefabricators="medicalfabricator" requiredtime="60">
+			<RequiredSkill identifier="medical" level="60" />
+			<RequiredItem identifier="sulphuricacid" />
+			<RequiredItem identifier="cobalt" />
+		</Fabricate>
+		<Deconstruct time="20">
+			<Item identifier="sulphuricacid" />
+		</Deconstruct>
+		<InventoryIcon texture="%MODDIR%/Items/CraftingElements1.png" sourcerect="101,0,46,52" origin="0.5,0.5" scale="0.8125"/>
+		<Sprite texture="Content/Items/Medical/Medicines.png" sourcerect="78,309,37,67" depth="0.6" origin="0.5,0.5" />
+		<Body width="35" height="65" density="10.2" waterdragcoefficient="1"/>
+		<MeleeWeapon canBeCombined="true" removeOnCombined="true" slots="Any,RightHand,LeftHand" aimpos="40,5" handle1="0,0" holdangle="220" reload="1.0" msg="ItemMsgPickUpSelect" HitOnlyCharacters="true">
+			<RequiredSkill identifier="medical" level="40"/>
+			<StatusEffect type="OnSuccess" target="This" Condition="-100.0" setvalue="true"/>
+			<StatusEffect type="OnFailure" target="This" Condition="-100.0" setvalue="true"/>
+			<StatusEffect type="OnSuccess" target="UseTarget" multiplyafflictionsbymaxvitality="true">
+				<Conditional ishuman="true"/>
+				<Affliction identifier="cobaltpoisoning" amount="11" />
+			</StatusEffect>
+			<StatusEffect type="OnSuccess" target="UseTarget" multiplyafflictionsbymaxvitality="true">
+				<Conditional ishuman="false"/>
+				<Affliction identifier="cobaltpoisoning" amount="20" />
+			</StatusEffect>
+			<StatusEffect type="OnFailure" target="UseTarget" multiplyafflictionsbymaxvitality="true">
+				<!--Single dose always wears off. Two doses combined are lethal, unless the monster has lower poison vulnerability than 1. -->
+				<Affliction identifier="cobaltpoisoning" amount="10" />
+			</StatusEffect>
+			<StatusEffect type="OnSuccess" target="UseTarget">
+				<Conditional entitytype="eq Character"/>
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+			</StatusEffect>
+			<StatusEffect type="OnFailure" target="UseTarget">
+				<Conditional entitytype="eq Character"/>
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+			</StatusEffect>
+			<StatusEffect type="OnImpact" target="UseTarget" multiplyafflictionsbymaxvitality="true" AllowWhenBroken="true">
+				<Affliction identifier="stun" amount="0.1" />
+			</StatusEffect>
+			<!-- Remove the item when fully used -->
+			<StatusEffect type="OnBroken" target="This">
+				<Remove />
+			</StatusEffect>
+		</MeleeWeapon>
+		<Projectile characterusable="false" launchimpulse="18.0" sticktocharacters="true" launchrotation="-90" inheritStatusEffectsFrom="MeleeWeapon" inheritrequiredskillsfrom="MeleeWeapon"/>
+		<SkillRequirementHint identifier="medical" level="40"/>
+	</Item>
+
+	<Item identifier="lewisite" name="Lewisite" description="A violent emetic toxin that reeks of germaniums." category="Medical" maxstacksize="32" maxstacksizecharacterinventory="8" cargocontaineridentifier="chemicalcrate" Tags="smallitem,chem,poison,syringe" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_metal_light" RequireAimToUse="True">
+		<Upgrade gameversion="0.10.0.0" scale="0.5" />
+		<PreferredContainer primary="toxcab" secondary="toxcontainer"/>
+		<PreferredContainer primary="wrecktoxcab,abandonedtoxcab,piratetoxcab" spawnprobability="0.05" />
+		<Price baseprice="100" minavailable="1">
+			<Price storeidentifier="merchantoutpost" sold="false" />
+			<Price storeidentifier="merchantcity" multiplier="0.9" />
+			<Price storeidentifier="merchantresearch" multiplier="0.9" />
+			<Price storeidentifier="merchantmilitary" multiplier="1.1" />
+			<Price storeidentifier="merchantmine" sold="false" multiplier="1.1" />
+			<Price storeidentifier="merchanthusk" minavailable="0" maxavailable="1" >
+				<Reputation faction="huskcult" min="50"/>
+			</Price>
+		</Price>
+		<Fabricate suitablefabricators="medicalfabricator" requiredtime="60">
+			<RequiredSkill identifier="medical" level="60" />
+			<RequiredItem identifier="sulphuricacid" />
+			<RequiredItem identifier="chlorine" />
+			<RequiredItem identifier="arsenic" />
+		</Fabricate>
+		<Deconstruct time="20">
+			<Item identifier="sulphuricacid" />
+		</Deconstruct>
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="12,647,46,52" origin="0.5,0.5" scale="0.8125"/>
+		<Sprite texture="Content/Items/Medical/Medicines.png" sourcerect="152,310,37,66" depth="0.6" origin="0.5,0.5" />
+		<Body width="35" height="65" density="10.2" waterdragcoefficient="1"/>
+		<MeleeWeapon canBeCombined="true" removeOnCombined="true" slots="Any,RightHand,LeftHand" aimpos="40,5" handle1="0,0" holdangle="220" reload="1.0" msg="ItemMsgPickUpSelect" HitOnlyCharacters="true">
+			<RequiredSkill identifier="medical" level="40"/>
+			<StatusEffect type="OnSuccess" target="This" Condition="-100.0" setvalue="true"/>
+			<StatusEffect type="OnFailure" target="This" Condition="-100.0" setvalue="true"/>
+			<StatusEffect type="OnSuccess" target="UseTarget" multiplyafflictionsbymaxvitality="true">
+				<Conditional ishuman="true"/>
+				<!--Affliction identifier="arsenicpoisoning" amount="11" /-->
+				<Affliction identifier="nausea" amount="100" />
+			</StatusEffect>
+			<StatusEffect type="OnSuccess" target="UseTarget" multiplyafflictionsbymaxvitality="true">
+				<Conditional ishuman="false"/>
+				<!--Affliction identifier="arsenicpoisoning" amount="11" /-->
+				<Affliction identifier="nausea" amount="100" />
+			</StatusEffect>
+			<StatusEffect type="OnFailure" target="UseTarget" multiplyafflictionsbymaxvitality="true">
+				<!--Single dose always wears off. Two doses combined are lethal, unless the monster has lower poison vulnerability than 1. -->
+				<!--Affliction identifier="arsenicpoisoning" amount="11" /-->
+				<Affliction identifier="nausea" amount="50" />
+			</StatusEffect>
+			<StatusEffect type="OnSuccess" target="UseTarget">
+				<Conditional entitytype="eq Character"/>
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+			</StatusEffect>
+			<StatusEffect type="OnFailure" target="UseTarget">
+				<Conditional entitytype="eq Character"/>
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+			</StatusEffect>
+			<StatusEffect type="OnImpact" target="UseTarget" multiplyafflictionsbymaxvitality="true" AllowWhenBroken="true">
+				<Affliction identifier="stun" amount="0.1" />
+			</StatusEffect>
+			<!-- Remove the item when fully used -->
+			<StatusEffect type="OnBroken" target="This">
+				<Remove />
+			</StatusEffect>
+		</MeleeWeapon>
+		<Projectile characterusable="false" launchimpulse="18.0" sticktocharacters="true" launchrotation="-90" inheritStatusEffectsFrom="MeleeWeapon" inheritrequiredskillsfrom="MeleeWeapon"/>
+		<SkillRequirementHint identifier="medical" level="40"/>
+	</Item>
+
+	<Item identifier="antilewisite" name="Anti-Lewisite" description="Anti-emetic and cure for arsenic poisoning." category="Medical" maxstacksize="32" maxstacksizecharacterinventory="8" cargocontaineridentifier="chemicalcrate" Tags="smallitem,chem,poison,syringe" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_metal_light" RequireAimToUse="True">
+		<Upgrade gameversion="0.10.0.0" scale="0.5" />
+		<PreferredContainer primary="toxcab" secondary="toxcontainer"/>
+		<PreferredContainer primary="wrecktoxcab,abandonedtoxcab,piratetoxcab" spawnprobability="0.05" />
+		<Price baseprice="100" minavailable="1">
+			<Price storeidentifier="merchantoutpost" sold="false" />
+			<Price storeidentifier="merchantcity" multiplier="0.9" />
+			<Price storeidentifier="merchantresearch" multiplier="0.9" />
+			<Price storeidentifier="merchantmilitary" multiplier="1.1" />
+			<Price storeidentifier="merchantmine" sold="false" multiplier="1.1" />
+			<Price storeidentifier="merchanthusk" minavailable="0" maxavailable="1" >
+				<Reputation faction="huskcult" min="50"/>
+			</Price>
+		</Price>
+		<Fabricate suitablefabricators="medicalfabricator" requiredtime="60">
+			<RequiredSkill identifier="medical" level="20" />
+			<RequiredItem identifier="lewisite" />
+			<RequiredItem identifier="stabilozine" />
+		</Fabricate>
+		<Deconstruct time="20">
+			<Item identifier="stabilozine" />
+		</Deconstruct>
+		<InventoryIcon texture="%MODDIR%/Items/CraftingElements1.png" sourcerect="148,0,46,52" origin="0.5,0.5" scale="0.8125"/>
+		<Sprite texture="Content/Items/Medical/Medicines.png" sourcerect="152,310,37,66" depth="0.6" origin="0.5,0.5" />
+		<Body width="35" height="65" density="10.2" waterdragcoefficient="1"/>
+		<MeleeWeapon canBeCombined="true" removeOnCombined="true" slots="Any,RightHand,LeftHand" aimpos="40,5" handle1="0,0" holdangle="220" reload="1.0" msg="ItemMsgPickUpSelect" HitOnlyCharacters="true">
+			<RequiredSkill identifier="medical" level="40"/>
+			<StatusEffect type="OnSuccess" target="This" Condition="-100.0" setvalue="true"/>
+			<StatusEffect type="OnFailure" target="This" Condition="-100.0" setvalue="true"/>
+			<StatusEffect tags="medical" type="OnSuccess" target="UseTarget" duration="10.0">
+				<ReduceAffliction identifier="arsenicpoisoning" amount="50.0" />
+				<ReduceAffliction identifier="nausea" amount="50.0" />
+			</StatusEffect>
+			<StatusEffect tags="medical" type="OnFailure" target="UseTarget" duration="5.0">
+				<ReduceAffliction identifier="arsenicpoisoning" amount="50.0" />
+				<ReduceAffliction identifier="nausea" amount="50.0" />
+			</StatusEffect>
+			<StatusEffect type="OnSuccess" target="UseTarget">
+				<Conditional entitytype="eq Character"/>
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+			</StatusEffect>
+			<StatusEffect type="OnFailure" target="UseTarget">
+				<Conditional entitytype="eq Character"/>
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+			</StatusEffect>
+			<StatusEffect type="OnImpact" target="UseTarget" multiplyafflictionsbymaxvitality="true" AllowWhenBroken="true">
+				<Affliction identifier="stun" amount="0.1" />
+			</StatusEffect>
+			<!-- Remove the item when fully used -->
+			<StatusEffect type="OnBroken" target="This">
+				<Remove />
+			</StatusEffect>
+		</MeleeWeapon>
+		<Projectile characterusable="false" launchimpulse="18.0" sticktocharacters="true" launchrotation="-90" inheritStatusEffectsFrom="MeleeWeapon" inheritrequiredskillsfrom="MeleeWeapon"/>
+		<SkillRequirementHint identifier="medical" level="40"/>
+	</Item>
+
+	<Item name="nerveagentafteremitter" identifier="nerveagentafteremitter" Scale="0.5" tags="" sonarsize="20" hideinmenus="true">
+		<AiTarget sightrange="1000.0" soundrange="1000" sonardisruption="10" static="True" />
+		<Sprite texture="Content/Items/JobGear/TalentGear.png" sourcerect="0,0,2,2" depth="0.55" origin="0.5,0.5" />
+		<ItemComponent>
+			<ParticleEmitter particle="fixfoam" anglemax="360" velocitymin="200" velocitymax="200" particlespersecond="64" colormultiplier="50,150,50" />
+			<StatusEffect type="Always" target="This" condition="0" setvalue="true" delay="100" />
+			<StatusEffect type="Always" target="NearbyCharacters" range="500" interval="1" disabledeltatime="true">
+				<Affliction identifier="vnpoisoning" strength="1" />
+			</StatusEffect>
+			<StatusEffect type="OnBroken" target="This">
+				<Remove />
+			</StatusEffect>
+		</ItemComponent>
+	</Item>
+<!--	<ParticleEmitter particle="fixfoam" anglemax="360" velocitymin="4000" velocitymax="4000" particlespersecond="64" colormultiplier="50,150,50" /> effect emitter-->
+	<Item identifier="vnvial" name="VN Vial" impacttolerance="6" description="A small glass vial containing Venemous Agent N, a potent nerve agent capable of killing within seconds. When shattered, will release a small amount of VN gas." tags="smallitem,poison" scale="0.5">
+		<PreferredContainer primary="toxcab" maxamount="1" spawnprobability="0.2" notcampaign="true" />
+		<Price baseprice="125">
+			<Price storeidentifier="merchantoutpost" sold="false" multiplier="1.5" />
+			<Price storeidentifier="merchantcity" multiplier="1.25" sold="false" />
+			<Price storeidentifier="merchantresearch" sold="true" multiplier="2" />
+			<Price storeidentifier="merchantmilitary" sold="false" multiplier="0.9" />
+			<Price storeidentifier="merchantmine" sold="false" multiplier="1.25" />
+			<Price storeidentifier="merchantarmory" sold="false" multiplier="1.25" />
+		</Price>
+<!--		<Deconstruct time="10">
+			<Item identifier="iron" />
+			<Item identifier="phosphorus" mincondition="0.9" />
+		</Deconstruct>-->
+		<Fabricate suitablefabricators="medicalfabricator" requiredtime="120">
+			<RequiredSkill identifier="medical" level="70" />
+			<RequiredItem identifier="sulphuricacid" />
+			<RequiredItem identifier="phosphorus" />
+			<RequiredItem identifier="ethanol" />
+		</Fabricate>
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="833,768,64,64" origin="0.5,0.5" />
+		<Sprite texture="Content/Items/InventoryIconAtlas.png" sourcerect="833,768,64,64" depth="0.55" origin="0.5,0.5" />
+		<Body width="26" height="50" density="30" />
+		<ItemComponent characterusable="false">
+		<!-- statuseffect that explodes the grenade when used by something else than a character (e.g. a detonator) -->
+		<StatusEffect type="OnUse" target="This" Condition="-100.0" disabledeltatime="true" />
+		<StatusEffect type="OnBroken" target="This">
+			<sound file="Content/Items/Weapons/StunGrenade.ogg" range="2000" />
+			<Explosion range="750" force="1" flames="false">
+			<Affliction identifier="vnpoisoning" strength="40" />
+			<SpawnItem identifiers="nerveagentafteremitter"/>
+			<ParticleEmitter particle="fixfoam" anglemax="360" velocitymin="200" velocitymax="200" particlespersecond="64" colormultiplier="50,150,50" />
+		</Explosion>
+		</StatusEffect>
+		</ItemComponent>
+		<Throwable slots="Any,RightHand,LeftHand" holdpos="0,0" handle1="0,0" throwforce="5" msg="ItemMsgPickUpSelect">
+		<StatusEffect type="OnImpact" target="This" Condition="-100.0" disabledeltatime="true" checkconditionalalways="true" />
+		</Throwable>
+	</Item>
+	<Item identifier="vnbomb" name="VN Payload" description="A chemical payload consisting of a small explosive charge packed with Venemous Agent N, a potent nerve agent capable of killing within seconds. When detonated, will release a large amount of VN gas."> <!--todo: more-->
+		<Price baseprice="1000">
+			<Price storeidentifier="merchantoutpost" sold="false" multiplier="1.5" />
+			<Price storeidentifier="merchantcity" multiplier="1.25" sold="false" />
+			<Price storeidentifier="merchantresearch" sold="false" multiplier="2" />
+			<Price storeidentifier="merchantmilitary" sold="false" multiplier="0.9" />
+			<Price storeidentifier="merchantmine" sold="false" multiplier="1.25" />
+			<Price storeidentifier="merchantarmory" sold="false" multiplier="1.25" />
+		</Price>
+<!--		<Deconstruct time="10">
+			<Item identifier="iron" />
+			<Item identifier="phosphorus" mincondition="0.9" />
+		</Deconstruct>-->
+		<Fabricate suitablefabricators="medicalfabricator" requiredtime="120">
+			<RequiredSkill identifier="weapons" level="70" />
+			<RequiredItem identifier="uex" />
+			<RequiredItem identifier="vnvial" />
+		</Fabricate>
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="384,0,64,64" origin="0.5,0.5" />
+		<Sprite texture="Content/Items/Weapons/weapons_new.png" sourcerect="130,312,27,54" depth="0.55" origin="0.5,0.5" />
+		<Body width="26" height="50" density="30" />
+		<ItemComponent characterusable="false">
+		<!-- statuseffect that explodes the grenade when used by something else than a character (e.g. a detonator) -->
+		<StatusEffect type="OnUse" target="This" Condition="-100.0" disabledeltatime="true" />
+		<StatusEffect type="OnBroken" target="This">
+			<sound file="Content/Items/Weapons/StunGrenade.ogg" range="2000" />
+			<Explosion range="750" force="1" flames="true">
+			<Affliction identifier="paralysis" strength="40" />
+			<ParticleEmitter particle="fixfoam" anglemax="360" velocitymin="200" velocitymax="200" particlespersecond="64" colormultiplier="50,150,50" />
+		</Explosion>
+		</StatusEffect>
+		</ItemComponent>
+		<Throwable slots="Any,RightHand,LeftHand" holdpos="0,0" handle1="0,0" throwforce="3.5" msg="ItemMsgPickUpSelect">
+		<StatusEffect type="OnImpact" target="This" Condition="-100.0" disabledeltatime="true" checkconditionalalways="true" />
+		</Throwable>
+	</Item>
+<Override>
+	<ParalysisAntidote name="Atropine" identifier="antiparalysis" description="Anaparalysant and antidote to various nerve agents" category="Medical" maxstacksize="32" maxstacksizecharacterinventory="8" cargocontaineridentifier="mediccrate" Tags="smallitem,chem,medical,syringe" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_metal_light" RequireAimToUse="True">
+		<Upgrade gameversion="0.10.0.0" scale="0.5" />
+		<PreferredContainer secondary="wrecksupplycab" amount="1" spawnprobability="0.3" />
+		<PreferredContainer secondary="wreckmedcab,abandonedmedcab,piratemedcab" minamount="1" maxamount="2" spawnprobability="0.8" />
+		<PreferredContainer secondary="outpostmedcab" amount="1" spawnprobability="0.2" />
+		<PreferredContainer secondary="outpostmedcompartment" amount="1" spawnprobability="0.06" />
+		<PreferredContainer primary="medcab" secondary="medcontainer"/>
+		<Price baseprice="200" minleveldifficulty="15">
+			<Price storeidentifier="merchantoutpost" />
+			<Price storeidentifier="merchantcity" multiplier="0.9" />
+			<Price storeidentifier="merchantresearch" multiplier="0.9" />
+			<Price storeidentifier="merchantmilitary" multiplier="1.1" />
+			<Price storeidentifier="merchantmine" multiplier="1.1" />
+			<Price storeidentifier="merchantmedical" minavailable="2" multiplier="0.9" />
+		</Price>
+		<Fabricate suitablefabricators="medicalfabricator" requiredtime="30" >
+			<RequiredSkill identifier="medical" level="24" />
+			<RequiredItem identifier="paralyzant" />
+			<RequiredItem identifier="stabilozine" />
+		</Fabricate>
+		<Deconstruct time="20">
+			<Item identifier="stabilozine" />
+		</Deconstruct>
+		<SuitableTreatment identifier="paralysis" suitability="100" />
+		<SuitableTreatment identifier="paralysisresistance" suitability="-60" />
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="960,704,64,64" origin="0.5,0.5" />
+		<Sprite texture="Medicines.png" sourcerect="150,210,39,69" depth="0.6" origin="0.5,0.5" />
+		<Body width="35" height="65" density="10.2" waterdragcoefficient="1"/>
+		<MeleeWeapon canBeCombined="true" removeOnCombined="true" slots="Any,RightHand,LeftHand" aimpos="40,5" handle1="0,0" holdangle="220" reload="1.0" msg="ItemMsgPickUpSelect" HitOnlyCharacters="true">
+			<RequiredSkill identifier="medical" level="64" />
+			<StatusEffect type="OnSuccess" target="This" Condition="-100.0" setvalue="true"/>
+			<StatusEffect type="OnFailure" target="This" Condition="-100.0" setvalue="true"/>
+			<StatusEffect tags="medical" type="OnSuccess" target="UseTarget" duration="1.0">
+				<Affliction identifier="paralysisresistance" amount="800" />
+				<Affliction identifier="psychosis" amount="5" />
+			</StatusEffect>
+			<StatusEffect tags="medical" type="OnFailure" target="UseTarget" duration="60.0">
+				<Affliction identifier="paralysisresistance" amount="6.5" />
+				<Affliction identifier="psychosis" amount="0.75" />
+			</StatusEffect>
+			<StatusEffect type="OnSuccess" target="UseTarget">
+				<Conditional entitytype="eq Character"/>
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+			</StatusEffect>
+			<StatusEffect type="OnFailure" target="UseTarget">
+				<Conditional entitytype="eq Character"/>
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+			</StatusEffect>
+			<StatusEffect type="OnImpact" target="UseTarget" multiplyafflictionsbymaxvitality="true" AllowWhenBroken="true">
+				<Affliction identifier="stun" amount="0.1" />
+			</StatusEffect>
+			<!-- Remove the item when fully used -->
+			<StatusEffect type="OnBroken" target="This">
+				<Remove />
+			</StatusEffect>
+		</MeleeWeapon>
+		<Projectile characterusable="false" launchimpulse="18.0" sticktocharacters="true" launchrotation="-90" inheritstatuseffectsfrom="MeleeWeapon" inheritrequiredskillsfrom="MeleeWeapon" />
+		<SkillRequirementHint identifier="medical" level="64" />
+	</ParalysisAntidote>
+</Override>
+	<Item identifier="antiparalysisautoinjector" name="Atropine Autoinjector" description="A self administerable syringe filled with Atropine, antidote for various nerve agents." Tags="smallitem,chem,medical" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_metal_light" RequireAimToUse="True">
+		<SuitableTreatment identifier="vnpoisoning" suitability="100" />
+		<SuitableTreatment identifier="paralysis" suitability="100" />
+		<SuitableTreatment identifier="paralysisresistance" suitability="-60" />
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="960,704,64,64" origin="0.5,0.5" />
+		<Sprite texture="Content/Items/Medical/Medicines.png" sourcerect="150,210,39,69" depth="0.6" origin="0.5,0.5" />
+		<Body width="35" height="65" density="10.2" waterdragcoefficient="1"/>
+		<Holdable canBeCombined="true" removeOnCombined="true" slots="Any,RightHand,LeftHand" aimpos="32,28" holdangle="30" aimangle="120" aimable="false" msg="ItemMsgPickUpSelect">
+			<StatusEffect type="OnSecondaryUse" target="This" Condition="-100.0"/>
+			<StatusEffect type="OnUse" target="This" Condition="-100.0" setvalue="true">
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+			</StatusEffect>
+			<!-- When Ethanol is drunk -->
+			<StatusEffect type="Always" target="This" delay="2" condition="100" setvalue="true">
+				<Conditional condition="lt 100"/>
+			</StatusEffect>
+			<StatusEffect type="OnSecondaryUse" target="This" >
+				<ParticleEmitter particle="waterdrop" particlespersecond="10" scalemin="1" scalemax="1.5" distancemin="20" distancemax="25" anglemin="80" anglemax="100" velocitymin="40" velocitymax="60" copyentityangle="true" lifetimemultiplier="0.10" />
+			</StatusEffect>
+			<!-- When Ethanol is used in Health GUI -->
+			<StatusEffect type="OnUse" target="This, Limb" duration="10">
+				<Affliction identifier="psychosis" amount="10" />
+				<Affliction identifier="nausea" amount="20" />
+				<ReduceAffliction identifier="vnpoisoning" amount="10000" />
+				<Affliction identifier="paralysisresistance" amount="40" />
+			</StatusEffect>
+			<StatusEffect type="OnSecondaryUse" target="This,UseTarget">
+				<Conditional Condition="lte 1" />
+				<Affliction identifier="psychosis" amount="10" />
+				<Affliction identifier="nausea" amount="20" />
+				<ReduceAffliction identifier="vnpoisoning" amount="10000" />
+				<Affliction identifier="paralysisresistance" amount="40" />
+			</StatusEffect>
+			<StatusEffect type="OnBroken" target="This">
+				<Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
+				<Remove />
+			</StatusEffect>
+		</Holdable>
+	</Item>
+	<!--<Item identifier="iodine" name="Iodine" description="Chemical element 53. Antiseptic and used in the treatment of radiation poisoning."/>
+	<Item identifier="iodineautoinjector" name="Iodine Autoinjector" description="A self administerable syringe filled with Potassium Iodide, used in the first aid treatment of radiation poisoning."/>
+
+	<Item identifier="ricin" name="Ricin" description="A highly potent toxen produced from ."/><!made from plant seeds. todo: pick one>
+	<Item identifier="ricinrevolverround" variantof="revolverround"/>
+
+	<Item identifier="anthraxvial" name="Vial of Anthrax"/> <!todo: europa name>
+	<Item identifier="anthraxsyringe" name="Anthrax Syringe"/>
+	<Item identifier="suspiciouspackage" name="Suspicious Package" description="A small wrapped package containing an unknown white powder."/>
+	<Item identifier="suspiciouspackagesafe" name="Suspicious Package" description="A small wrapped package containing an unknown white powder."/>
+
+	<Item identifier="respirator"/>
+	<Item identifier="hazmatsuit"/>-->
+</Items>

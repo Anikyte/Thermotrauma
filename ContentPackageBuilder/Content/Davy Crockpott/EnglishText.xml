@@ -1,0 +1,9 @@
+<infotexts language="English" nowhitespace="false" translatedname="English">
+<Override>
+	<entityname.grenadelauncher>Carl Gustaf Recoilless Rifle</entityname.grenadelauncher>
+	<entitydescription.grenadelauncher>A high caliber portable artillery system, orignally designed for anti-vehicle use. Despite the name, it's still capable of knocking you off your feet.</entitydescription.grenadelauncher>
+
+	<entityname.antiparalysis>Atropine</entityname.antiparalysis>
+	<entitydescription.antiparalysis>Anaparalysant and antidote to various nerve agents</entitydescription.antiparalysis>
+</Override>
+</infotexts>

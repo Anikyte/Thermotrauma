@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<contentpackage name="Davy Crockpott's Impractical Warfare Expansion or: How I Learned to Stop Worrying and Love the Bomb" path="%MODDIR%/filelist.xml" corepackage="false" gameversion="1.2.0.4">
+  <Item file="%MODDIR%/Items/materials.xml" />
+  <Item file="%MODDIR%/Items/Davy Crockett/Items.xml" />
+  <Item file="%ModDir%/Items/FO2/Items.xml"/>
+  <Item file="%MODDIR%/Items/Medical/Items.xml" />
+  <Item file="%ModDir%/Items/Orion/Items.xml"/>
+  <Item file="%ModDir%/Items/ParticlePhysics/Items.xml"/>
+  <Item file="%ModDir%/Items/Tubes/Items.xml"/>
+  <Item file="%ModDir%/Items/Weapons.xml" />
+  <Afflictions file="%MODDIR%/Afflictions/Afflictions.xml" />
+  <Particles file="%MODDIR%/Items/particles.xml" />
+  <Submarine file="%ModDir%/Berilian Cruiseliner Pneumatic.sub"/>
+</contentpackage>

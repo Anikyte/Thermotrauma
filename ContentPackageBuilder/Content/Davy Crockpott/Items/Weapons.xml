@@ -1,0 +1,362 @@
+<Items>
+<!-- 	 CRATES-->
+	<Item name="Lead Pig" description="Not an actual hog. Lead lined container used to transport radioactive materials." identifier="leadpig" category="storage" maxstacksize="1" tags="crate,securecrate" scale="0.5" linkable="true" pickdistance="150" impactsoundtag="impact_metal_heavy">
+		<Deconstruct time="0.5"/>
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,128,64,64" />
+		<Sprite texture="Content/Items/Containers/containers.png" depth="0.54" sourcerect="561,377,151,86" origin="0.5,0.5" />
+		<Body width="150" height="75" density="25" />
+		<Holdable slots="RightHand+LeftHand" holdpos="0,-80" handle1="-30,14" handle2="30,14" aimable="false" msg="ItemMsgPickUpSelect" />
+		<ItemContainer capacity="1" maxstacksize="32" canbeselected="false" hideitems="true" keepopenwhenequipped="true" movableframe="true">
+			<Containable items="smallitem,mediumitem" excludeditems="toolbelt,toolbox,bandolier,cargoscooter,largemobilecontainer" />
+		</ItemContainer>
+	</Item>
+
+	<Item name="Nuclear Materials Crate" identifier="nukecrate" category="storage" maxstacksize="1" tags="crate,securecrate" scale="0.5" linkable="true" pickdistance="150" impactsoundtag="impact_metal_heavy">
+		<Deconstruct time="0.5"/>
+		<InventoryIcon texture="%MODDIR%/Items/nukecrate.png" sourcerect="0,0,146,83" />
+		<Sprite texture="%MODDIR%/Items/nukecrate.png" depth="0.54" sourcerect="0,0,146,83" origin="0.5,0.5" />
+		<Body width="150" height="75" density="25" />
+		<Holdable slots="RightHand+LeftHand" holdpos="0,-80" handle1="-30,14" handle2="30,14" aimable="false" msg="ItemMsgPickUpSelect" />
+		<ItemContainer capacity="20" maxstacksize="32" canbeselected="false" hideitems="true" keepopenwhenequipped="true" movableframe="true">
+			<RequiredItem items="idcard" type="Picked" msg="ItemMsgUnauthorizedAccess" ignoreineditor="true" />
+			<Containable items="smallitem,mediumitem" excludeditems="toolbelt,toolbox,bandolier,cargoscooter,largemobilecontainer" />
+		</ItemContainer>
+	</Item>
+<!-- 	 END CRATES-->
+	
+	<Item name="Heavy Hammer" identifier="nukehammer" category="Weapon" Tags="smallitem,mountableweapon" Scale="0.5" cargocontaineridentifier="metalcrate" impactsoundtag="impact_metal_light" RequireAimToUse="True">
+		<PreferredContainer primary="crewcab" secondary="armcab"/>
+		<PreferredContainer secondary="wreckarmcab,abandonedarmcab" spawnprobability="0.01"/>
+		<Price baseprice="500" sold="false" canbespecial="false">
+			<Price storeidentifier="merchantoutpost" sold="true" minavailable="1"/>
+			<Price storeidentifier="merchantcity" sold="true" minavailable="1"/>
+			<Price storeidentifier="merchantresearch" multiplier="1.25" />
+			<Price storeidentifier="merchantmilitary" multiplier="0.9" />
+			<Price storeidentifier="merchantmine" multiplier="1.25" />
+		</Price>
+		<Deconstruct time="10">
+			<Item identifier="bikehorn" />
+		</Deconstruct>
+		<Fabricate suitablefabricators="fabricator" requiredtime="10">
+			<RequiredItem identifier="bikehorn"/>
+			<RequiredItem identifier="smallnuke"/>
+		</Fabricate>
+		<Fabricate suitablefabricators="fabricator" requiredtime="10">
+			<RequiredItem identifier="toyhammer"/>
+			<RequiredItem identifier="smallnuke"/>
+		</Fabricate>
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="641,960,64,64" origin="0.5,0.5" />
+		<Sprite texture="Content/Items/Weapons/weapons_new.png" sourcerect="0,311,121,55" depth="0.55" origin="0.5,0.5" />
+		<Body width="120" height="48" density="50" />
+		<MeleeWeapon slots="RightHand+LeftHand,Any" controlpose="true" aimpos="45,10" handle1="-20,0" handle2="-10,5" holdangle="60" reload="1" range="100" combatpriority="5" msg="ItemMsgPickUpSelect">
+<!-- 	todo: explosion size, sound	 -->
+			<Attack stun="10" targetimpulse="20">
+				<Sound file="Content/Sounds/Damage/StructureBlunt4.ogg" range="800"/>
+			</Attack>
+			<StatusEffect type="OnUse" target="This" disabledeltatime="true" >
+				<Explosion range="750.0" structuredamage="50" itemdamage="500" ballastfloradamage="500" force="50.0" severlimbsprobability="2" decal="explosion" decalsize="1.0" 
+					camerashake="300" camerashakerange="3000" 
+					flashrange="10000" flashduration="0.3"
+					screencolor="255,255,255,255" screencolorrange="5000" screencolorduration="0.3" penetration="0.5">
+					<Affliction identifier="explosiondamage" strength="500" />
+					<Affliction identifier="burn" strength="500" />
+					<Affliction identifier="radiationsickness" strength="50" />
+					<Affliction identifier="bleeding" strength="40" probability="0.05" dividebylimbcount="false"/>
+					<Affliction identifier="stun" strength="30" />
+				</Explosion>
+				<Explosion range="1000" force="0.0" smoke="false" sparks="false" empstrength="2.5" applyfireeffects="false"/>
+				<SpawnItem identifier="nuclearaftereffectemitter" spawnposition="This"/>
+				<Remove />
+			</StatusEffect>
+		</MeleeWeapon>
+		<aitarget sightrange="500" soundrange="1000" fadeouttime="3" />
+	</Item>
+
+	<Item name="Heavy Hammer" identifier="decoyhammer" category="Weapon" Tags="smallitem,mountableweapon" Scale="0.5" cargocontaineridentifier="metalcrate" impactsoundtag="impact_metal_light" RequireAimToUse="True">
+		<PreferredContainer primary="crewcab" secondary="armcab"/>
+		<Price baseprice="13" sold="false" canbespecial="false">
+			<Price storeidentifier="merchantoutpost" sold="true" minavailable="1"/>
+			<Price storeidentifier="merchantcity" sold="true" minavailable="1"/>
+			<Price storeidentifier="merchantresearch" multiplier="1.25" />
+			<Price storeidentifier="merchantmilitary" multiplier="0.9" />
+			<Price storeidentifier="merchantmine" multiplier="1.25" />
+		</Price>
+		<Deconstruct time="10">
+			<Item identifier="bikehorn" />
+			<Item identifier="lead" />
+		</Deconstruct>
+		<Fabricate suitablefabricators="fabricator" requiredtime="60">
+			<RequiredItem identifier="bikehorn"/>
+			<RequiredItem identifier="lead"/>
+			<RequiredItem identifier="lead"/>
+			<RequiredItem identifier="lead"/>
+		</Fabricate>
+		<Fabricate suitablefabricators="fabricator" requiredtime="60">
+			<RequiredItem identifier="toyhammer"/>
+			<RequiredItem identifier="lead"/>
+			<RequiredItem identifier="lead"/>
+			<RequiredItem identifier="lead"/>
+		</Fabricate>
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="641,960,64,64" origin="0.5,0.5" />
+		<Sprite texture="Content/Items/Weapons/weapons_new.png" sourcerect="0,311,121,55" depth="0.55" origin="0.5,0.5" />
+		<Body width="120" height="48" density="50" />
+		<MeleeWeapon slots="RightHand+LeftHand,Any" controlpose="true" aimpos="45,10" handle1="-20,0" handle2="-10,5" holdangle="60" reload="1" range="100" combatpriority="5" msg="ItemMsgPickUpSelect">
+			<Attack stun="5" targetimpulse="20">
+				<Sound file="Content/Sounds/Damage/HitArmor1.ogg" range="800" selectionmode="Random"/>
+				<Sound file="Content/Sounds/Damage/HitArmor2.ogg" range="800" />
+				<Sound file="Content/Sounds/Damage/HitArmor3.ogg" range="800" />
+				<Sound file="Content/Sounds/Damage/HitArmor4.ogg" range="800" />
+			</Attack>
+		</MeleeWeapon>
+		<aitarget sightrange="500" soundrange="1000" fadeouttime="3" />
+	</Item>
+	
+    <Item name="Musket" identifier="musket" description="Just as the founding fathers intended." category="Equipment,Weapon" Tags="mediumitem" Scale="0.5">
+		<Sprite texture="Content/Items/Weapons/weapons_new.png" sourcerect="0,203,181,39" depth="0.55" origin="0.5,0.5"/>
+		<Body width="180" height="30" density="25"/>
+		<Holdable slots="Any,RightHand+LeftHand" controlpose="true" holdpos="35,-10" aimpos="45,-10" handle1="-20,-6" handle2="30,10" holdangle="-40" msg="ItemMsgPickUpSelect"/>
+		<RangedWeapon reload="1.75" launchimpulse="0.1" barrelpos="85,14" spread="1" unskilledspread="10" combatPriority="60" drawhudwhenequipped="true" crosshairscale="0.2">
+			<StatusEffect type="Always" target="This" launchimpulse="0.1" setvalue="true"/>
+			<StatusEffect type="OnSecondaryUse" target="This" launchimpulse="150" setvalue="true">
+				<RequiredItem items="explosive" type="Contained"/>
+			</StatusEffect>
+			<StatusEffect type="OnSecondaryUse" target="This" launchimpulse="150" setvalue="true">
+				<RequiredItem items="smallnuke" type="Contained"/>
+			</StatusEffect>
+			<StatusEffect type="OnSecondaryUse" target="This" launchimpulse="150" setvalue="true">
+				<RequiredItem items="bignuke" type="Contained"/>
+			</StatusEffect>
+			
+			<Crosshair texture="Content/Items/Weapons/Crosshairs.png" sourcerect="0,256,256,256"/>
+			<CrosshairPointer texture="Content/Items/Weapons/Crosshairs.png" sourcerect="256,256,256,256"/>
+			<Sound file="Content/Items/Weapons/HarpoonGun1.ogg" type="OnUse" range="1000"/>
+			<Sound file="Content/Items/Weapons/HarpoonGun2.ogg" type="OnUse" range="1000"/>
+			<Sound file="Content/Items/Weapons/HarpoonGun3.ogg" type="OnUse" range="1000"/>
+			<StatusEffect type="OnUse" target="This">
+				<Explosion range="150.0" force="5" shockwave="false" smoke="false" flames="false" flash="false" sparks="false" underwaterbubble="false" camerashake="6.0"/>
+			</StatusEffect>
+			<RequiredSkill identifier="weapons" level="30"/>
+		</RangedWeapon>
+		<ItemContainer capacity="1" maxstacksize="1" hideitems="true" containedstateindicatorstyle="tank">
+			<Containable items="musketround" itempos="4,-12"/>
+			<SlotIcon slotindex="0" texture="Content/UI/StatusMonitorUI.png" sourcerect="256,448,64,64" origin="0.5,0.5"/>
+			<SlotIcon slotindex="1" texture="Content/UI/StatusMonitorUI.png" sourcerect="320,448,64,64" origin="0.5,0.5"/>
+			<SubContainer capacity="1" maxstacksize="1">
+				<Containable items="flashpowder" hide="false" itempos="24,4" setactive="true">
+					
+				</Containable>
+				<Containable items="explosive" hide="false" setactive="true">
+					<sound file="Content/Items/Weapons/ExplosionMedium2.ogg" range="5000" />
+				</Containable>
+				<Containable items="smallnuke" hide="false" itempos="24,4" setactive="true">
+					
+				</Containable>
+				<Containable items="bignuke" hide="false" itempos="24,4" setactive="true">
+					<StatusEffect type="OnUse" target="Contained">
+						<sound file="Content/Items/Weapons/ExplosionMedium1.ogg" range="5000" />
+						<sound file="Content/Items/Weapons/ExplosionMedium2.ogg" range="5000" />
+						<sound file="Content/Items/Weapons/ExplosionMedium3.ogg" range="5000" />
+						<!--Explosion range="1000.0" ballastfloradamage="500" structuredamage="1500" itemdamage="500" force="10.0" severlimbsprobability="0.5" debris="true" decal="explosion" decalsize="0.5" screencolor="255,255,255,255" screencolorrange="10000" screencolorduration="25.0" penetration="1" ignorecover="true" duration="2">
+							<Affliction identifier="explosiondamage" strength="50" />
+							<Affliction identifier="burn" strength="100" />
+							<Affliction identifier="burn" strength="25" probability="0.2" dividebylimbcount="false"/>
+							<Affliction identifier="stun" strength="7" />
+						</Explosion-->
+						<!--Fire size="500" /-->
+						<Remove />
+					</StatusEffect>
+				</Containable>
+			</SubContainer>
+		</ItemContainer>
+	</Item>
+	
+	<Item name="Musket Round" identifier="musketround" ImpactTolerance="15">
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="704,960,64,64" origin="0.5,0.5"/>
+		<Sprite texture="Content/Items/Weapons/weapons_new.png" sourcerect="215,286,41,17" depth="0.55" origin="0.5,0.5"/>
+		<Body width="38" height="15" density="30"/>
+		<Pickable slots="Any" msg="ItemMsgPickUpSelect">
+			<StatusEffect type="OnImpact" target="this">
+				<Explosion range="1000.0" ballastfloradamage="500" structuredamage="1500" itemdamage="500" force="10.0" severlimbsprobability="0.5" debris="true" decal="explosion" decalsize="0.5" penetration="1" ignorecover="true" duration="2">
+					<Affliction identifier="explosiondamage" strength="50" />
+					<Affliction identifier="burn" strength="100" />
+					<Affliction identifier="burn" strength="25" probability="0.2" dividebylimbcount="false"/>
+					<Affliction identifier="stun" strength="7" />
+				</Explosion>
+			</StatusEffect>
+		</Pickable>
+		<Projectile characterusable="false" sticktocharacters="false">
+			<Attack structuredamage="40" penetration="1" severlimbsprobability="5">
+				<Affliction identifier="explosiondamage" strength="500"/>
+			</Attack>
+			<sound file="Content/Items/Weapons/FragGrenade40mmShot1.ogg" type="OnImpact" range="3000" selectionmode="Random"/>
+			<sound file="Content/Items/Weapons/FragGrenade40mmShot2.ogg" type="OnImpact" range="3000"/>
+		</Projectile>
+	</Item>
+
+	<Item name="Makeshift Nuclear Device" identifier="smallnuke" description="Closer to a radiological weapon than a nuclear one, this handcrafted artisanal nuclear terrorist device only barely reaches criticality on detonation; the majority of its nuclear fuel being strewn around as fallout." category="Equipment,Weapon" Tags="mediumitem,explosive" Scale="0.5" cargocontaineridentifier="nukecrate" impactsoundtag="impact_metal_light" isshootable="true">
+	<!--todo: change explosion settings and add recipe-->
+<!-- todo: reduce explosion size	 -->
+		<PreferredContainer primary="wreckarmcab,abandonedarmcab" amount="1" spawnprobability="0.03"/>
+		<PreferredContainer secondary="armcab"/>
+		<Price baseprice="1000">
+			<Price storeidentifier="merchantoutpost" sold="false" multiplier="1.4" />
+			<Price storeidentifier="merchantcity" sold="false" multiplier="1.25" />
+			<Price storeidentifier="merchantresearch" sold="false" multiplier="1.25" />
+			<Price storeidentifier="merchantmilitary" sold="false" multiplier="0.9" />
+			<Price storeidentifier="merchantmine" sold="false" />
+			<Price storeidentifier="merchantarmory" sold="false" multiplier="0.9" />
+			<Price storeidentifier="merchantengineering" sold="false" multiplier="1.2" />
+		</Price>
+		<Fabricate suitablefabricators="fabricator" requiredtime="60">
+			<RequiredSkill identifier="weapons" level="70"/>
+			<RequiredItem identifier="fpgacircuit"/>
+			<RequiredItem identifier="enricheduranium"/>
+			<RequiredItem identifier="c4block"/>
+			<RequiredItem identifier="titaniumaluminiumalloy"/>
+		</Fabricate>
+		<Fabricate suitablefabricators="fabricator" requiredtime="60">
+			<RequiredSkill identifier="weapons" level="70"/>
+			<RequiredItem identifier="fpgacircuit"/>
+			<RequiredItem identifier="plutonium"/>
+			<RequiredItem identifier="c4block"/>
+			<RequiredItem identifier="titaniumaluminiumalloy"/>
+		</Fabricate>
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="704,64,64,64" origin="0.5,0.5" />
+		<Sprite texture="Content/Items/Weapons/weapons_new.png" depth="0.55" sourcerect="215,242,41,21" origin="0.5,0.5" />
+		<Body width="40" height="22" density="20" />
+		<Holdable selectkey="Action" pickkey="Use" slots="Any,RightHand,LeftHand" msg="ItemMsgDetachWrench" aimpos="35,-10" handle1="0,0" attachable="true" aimable="true">
+			<RequiredItem items="wrench" type="Equipped" />
+		</Holdable>
+		<ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+			<GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+			<RequiredItem items="screwdriver" type="Equipped" />
+			<input name="activate" displayname="connection.activate">
+				<StatusEffect type="OnUse" target="This">
+					<sound file="Content/Items/Weapons/ExplosionMedium1.ogg" range="5000" />
+					<sound file="Content/Items/Weapons/ExplosionMedium2.ogg" range="5000" />
+					<sound file="Content/Items/Weapons/ExplosionMedium3.ogg" range="5000" />
+					<Explosion range="1000.0" ballastfloradamage="500" structuredamage="1500" itemdamage="500" force="10.0" severlimbsprobability="0.5" debris="true" decal="explosion" decalsize="0.5" screencolor="255,255,255,255" screencolorrange="10000" screencolorduration="25.0" penetration="1" ignorecover="true" duration="2">
+						<Affliction identifier="explosiondamage" strength="50" />
+						<Affliction identifier="burn" strength="100" />
+						<Affliction identifier="burn" strength="25" probability="0.2" dividebylimbcount="false"/>
+						<Affliction identifier="stun" strength="7" />
+					</Explosion>
+					<Fire size="500" />
+					<Remove />
+				</StatusEffect>
+				<StatusEffect type="OnUse" target="This">
+					<sound file="Content/Items/Weapons/ExplosionDebris1.ogg" range="3500" />
+					<sound file="Content/Items/Weapons/ExplosionDebris2.ogg" range="3500" />
+				</StatusEffect>
+			</input>
+		</ConnectionPanel>
+	</Item>
+
+	<Item name="Thermonuclear Device" identifier="bignuke" description="Buy big or go home. This thermonuclear device was made without any love or care for the craft, but its use of the Teller-Ulam design means a highly boosted output with little radioactive fallout." category="Equipment,Weapon" Tags="mediumitem,explosive" Scale="0.5" cargocontaineridentifier="nukecrate" impactsoundtag="impact_metal_light" isshootable="true">
+	<!--todo: change explosion settings and recipe-->
+		<PreferredContainer primary="wreckarmcab,abandonedarmcab" amount="1" spawnprobability="0.03"/>
+		<PreferredContainer secondary="armcab"/>
+		<Price baseprice="2500">
+			<Price storeidentifier="merchantoutpost" sold="false" multiplier="1.4" />
+			<Price storeidentifier="merchantcity" sold="false" multiplier="1.25" />
+			<Price storeidentifier="merchantresearch" sold="false" multiplier="1.25" />
+			<Price storeidentifier="merchantmilitary" sold="false" multiplier="0.9" />
+			<Price storeidentifier="merchantmine" sold="false" />
+			<Price storeidentifier="merchantarmory" sold="false" multiplier="0.9" />
+			<Price storeidentifier="merchantengineering" sold="false" multiplier="1.2" />
+		</Price>
+		<Fabricate suitablefabricators="fabricator" requiredtime="30">
+			<RequiredSkill identifier="weapons" level="90"/>
+			<RequiredItem identifier="smallnuke"/>
+			<RequiredItem identifier="plutonium"/>
+			<RequiredItem identifier="lithium" />
+			<RequiredItem identifier="carbon"/>
+			<RequiredItem identifier="titaniumaluminiumalloy"/>
+		</Fabricate>
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="704,64,64,64" origin="0.5,0.5" />
+		<Sprite texture="Content/Items/Weapons/weapons_new.png" depth="0.55" sourcerect="215,242,41,21" origin="0.5,0.5" />
+		<Body width="40" height="22" density="20" />
+		<Holdable selectkey="Action" pickkey="Use" slots="Any,RightHand,LeftHand" msg="ItemMsgDetachWrench" aimpos="35,-10" handle1="0,0" attachable="true" aimable="true">
+			<RequiredItem items="wrench" type="Equipped" />
+		</Holdable>
+		<ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+			<GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+			<RequiredItem items="screwdriver" type="Equipped" />
+			<input name="activate" displayname="connection.activate">
+				<StatusEffect type="OnUse" target="This" >
+					<sound file="Content/Items/WarningBeep.ogg" range="5000"/>
+				</StatusEffect>
+				<StatusEffect type="OnUse" delay="2" target="This">
+					<sound file="Content/Items/Weapons/ExplosionMedium1.ogg" range="15000" />
+					<sound file="Content/Items/Weapons/ExplosionMedium2.ogg" range="15000" />
+					<sound file="Content/Items/Weapons/ExplosionMedium3.ogg" range="15000" />
+					<sound file="Content/Items/Weapons/Emp.ogg" range="1000000" />
+					<sound file="Content/Sounds/Tinnitus1.ogg" range="1000000" />
+					<Explosion range="3000.0" ballastfloradamage="500" structuredamage="1500" itemdamage="500" force="100.0" severlimbsprobability="2" debris="true" decal="explosion" decalsize="5.0" camerashake="1000" camerashakerange="20000" flashrange="1000" flashduration="5.0" screencolor="245,245,255,255" screencolorrange="1000000" screencolorduration="25.0" penetration="1" ignorecover="true" duration="5">
+						<Affliction identifier="explosiondamage" strength="10000" />
+						<Affliction identifier="burn" strength="10000" />
+						<Affliction identifier="radiationsickness" strength="1000" />
+						<Affliction identifier="bleeding" strength="400" probability="0.5" dividebylimbcount="false"/>
+						<Affliction identifier="stun" strength="30" />
+					</Explosion>
+					<Fire size="1000" />
+					<ParticleEmitter particle="underwaterexplosion" anglemin="0" anglemax="360" particleamount="3" velocitymin="0" velocitymax="0" scalemin="60" scalemax="60" />
+					<SpawnItem identifier="nuclearaftereffectemitter" spawnposition="This"/>
+					<Remove />
+				</StatusEffect>
+				<StatusEffect type="OnBroken" delay="2" target="This">
+					<sound file="Content/Items/Weapons/ExplosionDebris1.ogg" range="5000" />
+					<sound file="Content/Items/Weapons/ExplosionDebris2.ogg" range="5000" />
+				</StatusEffect>
+			</input>
+		</ConnectionPanel>
+	</Item>
+
+	<Item name="Nuclear Bomb" identifier="shipnuke" description="Ship mounted megaton nuclear warhead; used for self destruct. Due to game engine limitations, multiple may be required for very large ships." category="Machine,Weapon" Scale="0.5">
+		<InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="704,64,64,64" origin="0.5,0.5" />
+		<Sprite texture="Content/Items/Weapons/weapons_new.png" depth="0.55" sourcerect="215,242,41,21" origin="0.5,0.5" />
+		<StaticBody width="80" radius="80" />
+		<ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10" duration="15">
+			<GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+			<RequiredItem items="screwdriver" type="Equipped" />
+			<input name="activate" displayname="connection.activate">
+				<StatusEffect type="OnUse" target="this" delay="10.5">
+					<sound file="Content/Items/Weapons/Emp.ogg" range="1000000" />
+					<sound file="Content/Sounds/Tinnitus1.ogg" range="1000000" />
+					<Explosion range="15000.0" ballastfloradamage="500000" structuredamage="500000" itemdamage="500000" force="500.0" severlimbsprobability="2" debris="true" decal="explosion" decalsize="5.0" camerashake="1000" camerashakerange="20000" flashrange="1000" flashduration="5.0" screencolor="245,245,255,255" screencolorrange="1000000" screencolorduration="25.0" penetration="1" ignorecover="true" duration="5">
+						<Affliction identifier="explosiondamage" strength="10000" />
+						<Affliction identifier="burn" strength="10000" />
+						<Affliction identifier="radiationsickness" strength="1000" />
+						<Affliction identifier="bleeding" strength="400" probability="0.5" dividebylimbcount="false"/>
+						<Affliction identifier="stun" strength="30" />
+					</Explosion>
+					<Fire size="1000" />
+					<ParticleEmitter particle="underwaterexplosion" anglemin="0" anglemax="360" particleamount="3" velocitymin="0" velocitymax="0" scalemin="60" scalemax="60" />
+					<SpawnItem identifier="nuclearaftereffectemitter" spawnposition="This"/>
+					<Remove /> <!-- todo: instead of remove make permanently broken -->
+				</StatusEffect>
+				<StatusEffect type="OnUse" target="This">
+					<Explosion range="1500.0" structuredamage="0" itemdamage="0" ballastfloradamage="0" force="0.0" severlimbsprobability="0" camerashake="100" camerashakerange="100000" showeffects="false"/>
+					<sound file="%ModDir%/WarheadCrank.ogg" range="7500" />
+				</StatusEffect>
+				<StatusEffect type="OnUse" target="NearbyCharacters" range="50000" delay="11">
+					<!-- see Afflictions.xml for why we do this -->
+					<Affliction identifier="nukify" strength="50" />
+				</StatusEffect>
+				<StatusEffect type="OnUse" target="NearbyCharacters" range="1000000" delay="11">
+					<Affliction identifier="radiationsickness" strength="100" />
+				</StatusEffect>
+				<!--StatusEffect target="this" delay="14">
+					<sound file="%ModDir%/Aftershock.ogg" range="1000000"/>
+				</StatusEffect-->
+			</input>
+		</ConnectionPanel>
+	</Item>
+
+	<!--<Item identifier="p11" name="Underwater Gun" description="This *highly effective* underwater sidearm fires rocket propelled fléchettes, although due to a *minor* design flaw, the entire barrel assembly must be refabricated in order to reload the weapon."/>-->
+
+	<!--<Item identifier="deadmanstrigger"/>-->
+	<!--<Item identifier="remotetrigger"/>-->
+	<!--<Item identifier="remotedetonator"/>-->
+
+</Items>

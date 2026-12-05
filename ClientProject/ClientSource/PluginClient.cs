@@ -10,6 +10,6 @@ public partial class Plugin
     {
         GameNetwork.RegisterHandler<ThermoNetHeader, HullFluidsMessage>(ThermoNetHeader.HullFluids, HullFluids.OnSyncReceived);
         DebugConsole.RegisterCommand("hullfluids", "hullfluids: Show the fluids, temperature and pressure of your current hull.",
-            CommandFlags.DoNotRelayToServer, HullFluids.PrintCurrentHull);
+            CommandFlags.DoNotRelayToServer, HullFluidsReadout.PrintCurrentHull);
     }
 }
