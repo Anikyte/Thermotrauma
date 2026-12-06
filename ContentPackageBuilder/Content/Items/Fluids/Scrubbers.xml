@@ -26,7 +26,7 @@
   <Item name="Chemical Scrubber" identifier="chemicalscrubber" category="Machine" scale="0.5" linkable="false" spritecolor="255,230,190,255"
         description="Blows the room's air through lithium, which binds carbon dioxide. Spent lithium turns into waste.">
     <sprite texture="Content/Map/Outposts/Art/Shop.png" sourcerect="96,481,127,119" depth="0.8" premultiplyalpha="false" origin="0.5,0.5" />
-    <ChemicalScrubber powerconsumption="100" minvoltage="0.3" absorbs="carbondioxide" reagent="lithium" waste="waste" molesperreagent="50" airflow="2000" effectiveness="0.95" reactionheat="90000" />
+    <ChemicalScrubber powerconsumption="100" minvoltage="0.3" absorbs="carbondioxide" reagent="lithium" waste="waste" molesperreagent="50" airflow="500" effectiveness="0.95" reactionheat="90000" />
     <ItemContainer capacity="3" maxstacksize="1" canbeselected="true" hideitems="true" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.2,0.15" anchor="Center" style="ItemUI" />
       <Containable items="lithium,waste" excludebroken="false" />

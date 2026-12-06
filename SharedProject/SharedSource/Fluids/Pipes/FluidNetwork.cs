@@ -22,8 +22,12 @@ public static class FluidNetwork
     /// <summary>What the sea (and anything flooding in from outside) is made of.</summary>
     public static FluidType SeaFluid => FluidTypes.Methane;
 
-    /// <summary>Liters per unit of hull volume (px², assuming 100 px = 1 m and 1 m depth).</summary>
-    public const float LitersPerHullUnit = 0.1f;
+    /// <summary>
+    /// Liters per unit of hull volume (px², assuming 100 px = 1 m and 0.25 m depth). Rooms are kept small so scrubbers
+    /// turn their air over quickly. Breathing is measured in vanilla oxygen units, which scale with this, so air runs
+    /// out at the same rate relative to the room.
+    /// </summary>
+    public const float LitersPerHullUnit = 0.025f;
 
     /// <summary>Conductances are configured in L/s per kPa.</summary>
     public const double PerKilopascal = 0.001;

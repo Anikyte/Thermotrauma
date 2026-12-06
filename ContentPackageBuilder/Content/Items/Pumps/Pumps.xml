@@ -17,9 +17,9 @@
       </DecorativeSprite>
       <DecorativeSprite texture="Content/Items/Pump/Pumps.png" depth="0.78" offset="-130,70" sourcerect="109,456,43,43"/>
       <LightComponent range="40.0" lightcolor="199,96,64,88" powerconsumption="5" IsOn="true" castshadows="false" allowingameediting="false" />
-      <FluidPump canbeselected="true" maxflow="500" maxheadpressure="6000" headpressure="500" PowerConsumption="300" MinVoltage="0.3" msg="ItemMsgInteractSelect">
+      <FluidPump canbeselected="true" maxflow="125" maxheadpressure="6000" headpressure="500" PowerConsumption="300" MinVoltage="0.3" msg="ItemMsgInteractSelect">
         <GuiFrame relativesize="0.25,0.25" minsize="420,280" anchor="Center" style="ItemUI" />
-        <sound file="Content/Items/Pump/Pump.ogg" type="OnActive" range="800" volumeproperty="CurrFlow" volume="0.01" loop="true" />
+        <sound file="Content/Items/Pump/Pump.ogg" type="OnActive" range="800" volumeproperty="CurrFlow" volume="0.04" loop="true" />
         <StatusEffect type="OnActive" target="This">
           <Conditional targetitemcomponent="Repairable" StressDeteriorationMultiplier="gt 5.0" />
           <ParticleEmitter particle="damagebubbles" particlespersecond="2" scalemin="0.5" scalemax="1.5" anglemax="360" velocitymin="-10" velocitymax="10" mincondition="0.0" maxcondition="50.0" />
@@ -69,9 +69,9 @@
       <DamagedInfectedSprite texture="Content/Items/Pump/Pumps.png" sourcerect="815,143,208,143" origin="0.5,0.5"/>
       <BrokenSprite texture="Content/Items/Pump/Pumps.png" sourcerect="134,264,133,89" depth="0.8" maxcondition="80" fadein="true" />
       <BrokenSprite texture="Content/Items/Pump/Pumps.png" sourcerect="267,264,133,89" depth="0.8" maxcondition="0" />
-      <FluidPump canbeselected="true" maxflow="100" maxheadpressure="3000" headpressure="500" PowerConsumption="60" MinVoltage="0.3" msg="ItemMsgInteractSelect">
+      <FluidPump canbeselected="true" maxflow="25" maxheadpressure="3000" headpressure="500" PowerConsumption="60" MinVoltage="0.3" msg="ItemMsgInteractSelect">
         <GuiFrame relativesize="0.25,0.25" minsize="420,280" anchor="Center" style="ItemUI" />
-        <sound file="Content/Items/Pump/Pump.ogg" type="OnActive" range="500" volumeproperty="CurrFlow" volume="0.005" loop="true" />
+        <sound file="Content/Items/Pump/Pump.ogg" type="OnActive" range="500" volumeproperty="CurrFlow" volume="0.02" loop="true" />
         <StatusEffect type="OnActive" target="This">
           <Conditional targetitemcomponent="Repairable" StressDeteriorationMultiplier="gt 5.0" />
           <ParticleEmitter particle="damagebubbles" particlespersecond="2" scalemin="0.5" scalemax="1.5" anglemax="360" velocitymin="-10" velocitymax="10" mincondition="0.0" maxcondition="50.0" />

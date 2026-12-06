@@ -58,7 +58,7 @@ public partial class FluidPump : Powered, IFluidDevice, IServerSerializable, ICl
     [Serialize(6000.0f, IsPropertySaveable.No, description: "Highest head pressure the pump can be set to, in kPa.")]
     public float MaxHeadPressure { get; set; }
 
-    [Serialize(500.0f, IsPropertySaveable.No, description: "Flow at full speed, in L/s.")]
+    [Serialize(125.0f, IsPropertySaveable.No, description: "Flow at full speed, in L/s.")]
     public float MaxFlow { get; set; }
 
     /// <summary>Liters per second actually moved, averaged. Drives sounds and animations.</summary>

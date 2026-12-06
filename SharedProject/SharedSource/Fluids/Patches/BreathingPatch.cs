@@ -4,7 +4,8 @@ using HarmonyLib;
 namespace Thermotrauma.Fluids;
 
 /// <summary>
-/// Characters breathe a fifth as much oxygen as in vanilla: about 400 times a real person's use rather than 2000.
+/// Characters breathe a fifth as much oxygen as in vanilla. At the room scale in FluidNetwork.LitersPerHullUnit, about 160 times a
+/// real person's use, so a sealed room still goes bad within minutes.
 /// Vanilla's rate is a constant compiled into Character.UpdateOxygen, so this hands back the rest of what was taken.
 /// What they do take in, they breathe back out as CO₂ at body temperature.
 /// </summary>

@@ -29,7 +29,7 @@ public class ChemicalScrubber : Powered
     [Serialize(50.0f, IsPropertySaveable.No, description: "Moles of gas one reagent item absorbs.")]
     public float MolesPerReagent { get; set; }
 
-    [Serialize(2000.0f, IsPropertySaveable.No, description: "Room air blown through the reagent at full power, L/s.")]
+    [Serialize(500.0f, IsPropertySaveable.No, description: "Room air blown through the reagent at full power, L/s.")]
     public float AirFlow { get; set; }
 
     [Serialize(0.95f, IsPropertySaveable.No, description: "Share of the gas in the air passing through that's absorbed, 0-1.")]
