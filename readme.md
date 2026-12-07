@@ -15,14 +15,15 @@ A reasonably skilled and serious crew can easily blitz through 90% of the campai
 * * Fluids in hulls (done)
 * * Fluid devices
 * * * Scrubbers (done)
-* * * * Sabatier device
-* * * Fractioning towers
+* * * * Sabatier device (done)
+* * * * Methane pyrolysis device (recovers the hydrogen the Sabatier device loses as methane, closing the water loop)
+* * * Fractioning towers (done)
 * * * Heat exchangers (done)
-* * * Electric Room heaters
+* * * Electric Room heaters (done)
 * * * Radiators (done)
 * * * Inline thermostat (done)
 * * * Inline Barostat (done)
-* * * solid liquid seperator
+* * * gas liquid seperator (done)
 * * * Seperate fluid combiners and splitters (done)
 * * * Intakes and outlets come in three varieties, liquid only, gas only, dual use (done)
 * * * Pressure regulator (done)
@@ -70,3 +71,5 @@ A reasonably skilled and serious crew can easily blitz through 90% of the campai
 * * Flying machines
 * * Aero/Hydrodynamics
 * Achievements
+* Bugfixes
+* * Fix wire stretch bug

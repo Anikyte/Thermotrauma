@@ -39,7 +39,7 @@ public partial class TestBreather
 
         new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.15f), layout.RectTransform), "", font: GUIStyle.SmallFont)
         {
-            TextGetter = () => $"Demand: {People * OxygenPerPerson:0.##} mol/s O₂"
+            TextGetter = () => $"Demand: {People * OxygenPerPerson:0.##} mol/s O2"
         };
         new GUITextBlock(new RectTransform(new Vector2(1.0f, 0.15f), layout.RectTransform), "", font: GUIStyle.SmallFont)
         {
@@ -48,7 +48,7 @@ public partial class TestBreather
                 if (item.CurrentHull is not Hull hull) { return "Not in a room"; }
                 HullFluids room = HullFluids.Get(hull);
                 double co2 = room.PartialPressure(room.Gases.GetMoles(FluidTypes.CarbonDioxide));
-                return $"Room O₂: {hull.OxygenPercentage:0.#} %    CO₂: {co2 / 1000.0:0.##} kPa";
+                return $"Room O2: {hull.OxygenPercentage:0.#} %    CO2: {co2 / 1000.0:0.##} kPa";
             }
         };
     }

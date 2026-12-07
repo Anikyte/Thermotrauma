@@ -2,12 +2,12 @@
 <Items>
   <!--
     Open a pipe to the hull they're in, or to the sea if placed outside. Always open: put a valve in the line to control them.
-    Intakes feed fluid_out: the liquid above them, then the room's gas if they're above the surface.
-    Outlets empty fluid_in into their surroundings.
-    Each comes in liquid only, gas only and dual-use versions; the network only feeds an outlet what it lets through.
+    Each vent works both ways: fluid_out draws from the surroundings (the liquid above it, then the room's gas if it's above
+    the surface), and whatever arrives at fluid_in goes into the surroundings.
+    Each comes in liquid only, gas only and dual-use versions; the network only feeds a vent what it lets through.
     Plugin code (FluidVent).
   -->
-  <Item name="Fluid Intake" identifier="fluidintake" tags="fluidvent" category="Machine" scale="0.5" linkable="false">
+  <Item name="Fluid Vent" identifier="fluidintake" tags="fluidvent" category="Machine" scale="0.5" linkable="false">
     <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,322,143,143" />
     <FluidVent flowconductance="20" phases="both" canbeselected="true" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
@@ -16,9 +16,10 @@
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
       <output name="fluid_out" displayname="connection.fluidout" />
+      <input name="fluid_in" displayname="connection.fluidin" />
     </ConnectionPanel>
   </Item>
-  <Item name="Liquid Intake" identifier="liquidintake" tags="fluidvent" category="Machine" scale="0.5" linkable="false" spritecolor="160,200,255,255">
+  <Item name="Liquid Vent" identifier="liquidintake" tags="fluidvent" category="Machine" scale="0.5" linkable="false" spritecolor="160,200,255,255">
     <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,322,143,143" />
     <FluidVent flowconductance="20" phases="liquid" canbeselected="true" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
@@ -27,9 +28,10 @@
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
       <output name="fluid_out" displayname="connection.fluidout" />
+      <input name="fluid_in" displayname="connection.fluidin" />
     </ConnectionPanel>
   </Item>
-  <Item name="Gas Intake" identifier="gasintake" tags="fluidvent" category="Machine" scale="0.5" linkable="false" spritecolor="190,255,190,255">
+  <Item name="Gas Vent" identifier="gasintake" tags="fluidvent" category="Machine" scale="0.5" linkable="false" spritecolor="190,255,190,255">
     <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,322,143,143" />
     <FluidVent flowconductance="20" phases="gas" canbeselected="true" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
@@ -38,10 +40,16 @@
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
       <output name="fluid_out" displayname="connection.fluidout" />
+      <input name="fluid_in" displayname="connection.fluidin" />
     </ConnectionPanel>
   </Item>
-  <Item name="Fluid Outlet" identifier="fluidoutlet" tags="fluidvent" category="Machine" scale="0.5" linkable="false">
-    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,16,143,143" />
+
+  <!--
+    Legacy: the separate outlets, before vents worked both ways. Same as the vents above, kept so saved subs still load.
+    Hidden from the editor. Connections load by position, so fluid_in stays first here.
+  -->
+  <Item name="Fluid Vent" identifier="fluidoutlet" tags="fluidvent" category="Legacy" scale="0.5" linkable="false">
+    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,322,143,143" />
     <FluidVent flowconductance="20" phases="both" canbeselected="true" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
     </FluidVent>
@@ -49,10 +57,11 @@
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
       <input name="fluid_in" displayname="connection.fluidin" />
+      <output name="fluid_out" displayname="connection.fluidout" />
     </ConnectionPanel>
   </Item>
-  <Item name="Liquid Outlet" identifier="liquidoutlet" tags="fluidvent" category="Machine" scale="0.5" linkable="false" spritecolor="160,200,255,255">
-    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,16,143,143" />
+  <Item name="Liquid Vent" identifier="liquidoutlet" tags="fluidvent" category="Legacy" scale="0.5" linkable="false" spritecolor="160,200,255,255">
+    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,322,143,143" />
     <FluidVent flowconductance="20" phases="liquid" canbeselected="true" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
     </FluidVent>
@@ -60,10 +69,11 @@
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
       <input name="fluid_in" displayname="connection.fluidin" />
+      <output name="fluid_out" displayname="connection.fluidout" />
     </ConnectionPanel>
   </Item>
-  <Item name="Gas Outlet" identifier="gasoutlet" tags="fluidvent" category="Machine" scale="0.5" linkable="false" spritecolor="190,255,190,255">
-    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,16,143,143" />
+  <Item name="Gas Vent" identifier="gasoutlet" tags="fluidvent" category="Legacy" scale="0.5" linkable="false" spritecolor="190,255,190,255">
+    <Sprite texture="Content/Items/OxygenGenerator/oxygengenerator.png" depth="0.91" sourcerect="848,322,143,143" />
     <FluidVent flowconductance="20" phases="gas" canbeselected="true" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.2,0.16" minsize="360,180" anchor="Center" style="ItemUI" />
     </FluidVent>
@@ -71,6 +81,7 @@
       <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
       <RequiredItem items="screwdriver" type="Equipped" />
       <input name="fluid_in" displayname="connection.fluidin" />
+      <output name="fluid_out" displayname="connection.fluidout" />
     </ConnectionPanel>
   </Item>
 </Items>

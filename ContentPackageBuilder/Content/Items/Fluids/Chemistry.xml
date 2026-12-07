@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!-- CO2 + 4 H2 -> CH4 + 2 H2O. Reactants through fluid_co2_in and fluid_hydrogen_in (gas or liquid; anything else spills into
+       the room), methane out of fluid_methane_out under pressure, water out of fluid_water_out. Reaction heat goes into
+       the room. Plugin code (SabatierReactor). -->
+  <Item name="Sabatier Reactor" identifier="sabatierreactor" category="Machine" scale="0.5" linkable="false" spritecolor="255,205,160,255" damagedbyexplosions="true" explosiondamagemultiplier="0.2"
+        description="Combines carbon dioxide with hydrogen over a heated catalyst, making methane and water. Runs hot.">
+    <Sprite texture="Content/Map/Outposts/Art/MedicalItemResearch.png" sourcerect="0,6,414,297" depth="0.8" premultiplyalpha="false" origin="0.5,0.5" />
+    <SabatierReactor powerconsumption="200" minvoltage="0.5" maxreactionrate="0.5" reactionheat="165000" outputpressure="3000" buffervolume="50" watercapacity="50" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.25,0.3" minsize="420,320" anchor="Center" style="ItemUI" />
+      <sound file="Content/Items/OxygenGenerator/OxygenGenerator.ogg" type="OnActive" range="1000.0" volumeproperty="CurrFlow" volume="0.01" loop="true" />
+    </SabatierReactor>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <input name="fluid_co2_in" displayname="connection.fluidco2in" />
+      <input name="fluid_hydrogen_in" displayname="connection.fluidhydrogenin" />
+      <output name="fluid_methane_out" displayname="connection.fluidmethaneout" />
+      <output name="fluid_water_out" displayname="connection.fluidwaterout" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Splits fluid_in by boiling point: below the low cut to fluid_light_out, between the cuts to fluid_middle_out, the rest
+       to fluid_heavy_out. Pressure carries through; a blocked outlet backs the tower up. Powered.
+       Plugin code (FractioningTower). -->
+  <Item name="Fractioning Tower" identifier="fractioningtower" category="Machine" scale="0.5" linkable="false" spritecolor="200,215,235,255" damagedbyexplosions="true" explosiondamagemultiplier="0.2"
+        description="Separates a mixture into three fractions by boiling point. Set the two cut temperatures to choose what goes where.">
+    <Sprite texture="Content/Map/Outposts/Art/MedicalItemResearch.png" sourcerect="209,562,221,364" depth="0.8" premultiplyalpha="false" origin="0.5,0.5" />
+    <FractioningTower powerconsumption="200" minvoltage="0.3" flowconductance="20" ratedthroughput="5" lowcut="100" highcut="250" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.25,0.34" minsize="440,360" anchor="Center" style="ItemUI" />
+      <sound file="Content/Items/Pump/Pump.ogg" type="OnActive" range="500" volumeproperty="CurrFlow" volume="0.02" loop="true" />
+    </FractioningTower>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <input name="set_low_cut" displayname="connection.setlowcut" />
+      <input name="set_high_cut" displayname="connection.sethighcut" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+      <output name="fluid_light_out" displayname="connection.fluidlightout" />
+      <output name="fluid_middle_out" displayname="connection.fluidmiddleout" />
+      <output name="fluid_heavy_out" displayname="connection.fluidheavyout" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Flash drum: fluid_in settles into gas (fluid_gas_out, top) and liquid (fluid_liquid_out, bottom). The inlet keeps the
+       drum at or below the flash pressure, so near-boiling liquid flashes to gas. No power.
+       Plugin code (GasLiquidSeparator). -->
+  <Item name="Gas-Liquid Separator" identifier="gasliquidseparator" category="Machine" scale="0.5" linkable="false" spritecolor="190,225,255,255"
+        description="A flash drum. Lets the feed settle into gas and liquid at a set pressure and sends each out its own line. Lower the flash pressure to boil off more.">
+    <Sprite texture="Content/Map/Outposts/Art/Shop.png" sourcerect="256,480,144,273" depth="0.8" premultiplyalpha="false" origin="0.5,0.5" />
+    <GasLiquidSeparator capacity="50" inletconductance="20" outletconductance="20" flashpressure="500" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.22,0.24" minsize="380,260" anchor="Center" style="ItemUI" />
+    </GasLiquidSeparator>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="set_pressure" displayname="connection.setpressure" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+      <output name="fluid_gas_out" displayname="connection.fluidgasout" />
+      <output name="fluid_liquid_out" displayname="connection.fluidliquidout" />
+      <output name="pressure_out" displayname="connection.pressureout" />
+      <output name="fill_out" displayname="connection.fillout" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Melts ice held inside into water, using power to warm and melt it. Water drains from fluid_water_out; fill_out is the
+       water tank's fill, 0-100. Plugin code (IceMelter). -->
+  <Item name="Ice Melter" identifier="icemelter" category="Machine" scale="0.5" linkable="false" spritecolor="210,230,255,255"
+        description="Melts ice into water. Load ice, pipe the water away.">
+    <Sprite texture="Content/Items/Weapons/TurretsAndDepthCharges.png" depth="0.8" sourcerect="354,2,125,188" origin="0.5,0.5" />
+    <IceMelter powerconsumption="100" minvoltage="0.3" ice="ice" waterperice="10" icetemperature="94" watercapacity="50" drainconductance="5" />
+    <ItemContainer capacity="4" maxstacksize="1" canbeselected="true" hideitems="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.2,0.15" anchor="Center" style="ItemUI" />
+      <Containable items="ice" excludebroken="false" />
+    </ItemContainer>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <output name="fluid_water_out" displayname="connection.fluidwaterout" />
+      <output name="fill_out" displayname="connection.fillout" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Water ice. Melts into 10 L of water in an ice melter; its condition is how much is left. Not obtainable yet. Pure XML. -->
+  <Item name="Ice" identifier="ice" category="Material" Tags="smallitem,ice" maxstacksize="32" maxstacksizecharacterinventory="8" canbepicked="true" scale="0.5"
+        spritecolor="205,235,255,230" inventoryiconcolor="205,235,255,230" impactsoundtag="impact_metal_light" cargocontaineridentifier="metalcrate"
+        description="A chunk of water ice, rock-hard at Titan's temperatures. Melt it down for water.">
+    <Sprite texture="Content/Items/Materials/Minerals.png" depth="0.55" sourcerect="389,510,123,122" origin="0.5,0.5" />
+    <Body radius="20" density="10" />
+    <Holdable slots="Any,RightHand,LeftHand" handle1="0,0" msg="ItemMsgPickUpSelect" />
+  </Item>
+</Items>

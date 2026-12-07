@@ -46,6 +46,26 @@ public static class FluidEnvironment
     public static bool InGas(Hull hull, float worldY) => worldY >= hull.WorldSurface;
 
     /// <summary>
+    /// The pool of a hull that something at the given height exchanges heat with: the liquid if it's submerged, the
+    /// gas otherwise, or the other one if that's empty. Null outside or in an empty hull.
+    /// </summary>
+    public static (HullFluids Room, Phase Phase)? SurroundingPool(Hull? hull, float worldY)
+    {
+        if (hull == null) { return null; }
+        HullFluids room = HullFluids.Get(hull);
+        Phase phase = InGas(hull, worldY) ? Phase.Gas : Phase.Liquid;
+        if (room.HeatCapacityOf(phase) <= 0.0) { phase = phase == Phase.Gas ? Phase.Liquid : Phase.Gas; }
+        if (room.HeatCapacityOf(phase) <= 0.0) { return null; }
+        return (room, phase);
+    }
+
+    /// <summary>Adds heat (J; negative removes it) to the pool around an item. Outside, the sea takes it without warming.</summary>
+    public static void HeatSurroundings(Item item, double joules)
+    {
+        if (SurroundingPool(item.CurrentHull, item.WorldPosition.Y) is var (room, phase)) { room.AddHeat(phase, joules); }
+    }
+
+    /// <summary>
     /// Draws the given phases through an opening at the given height: liquid above it first, then the hull's gas if
     /// the opening is above the surface. Outside, it's sea fluid at sea temperature.
     /// </summary>
@@ -65,6 +85,7 @@ public static class FluidEnvironment
         FluidPacket taken = fluids.TakeVolume(liters, AvailableLiquid(hull, worldY), phases);
         if (!taken.Liquid.IsEmpty) { SyncWater(hull); }
         if (!taken.Gas.IsEmpty) { fluids.WriteOxygen(); }
+        OxygenLedger.RecordOutOfRoom(taken);
         return taken;
     }
 
@@ -89,6 +110,7 @@ public static class FluidEnvironment
     /// <summary>Releases fluid into the hull (keeping vanilla water and oxygen in step), or into the sea, where it's lost.</summary>
     public static void Add(Hull? hull, FluidPacket fluid)
     {
+        OxygenLedger.RecordIntoRoom(fluid, sea: hull == null);
         if (hull == null)
         {
             fluid.Clear();
@@ -120,6 +142,7 @@ public static class FluidEnvironment
         fluids.ReconcileOxygen();
         FluidMixture taken = fluids.TakeGas(fraction);
         fluids.WriteOxygen();
+        if (OxygenLedger.Enabled) { OxygenLedger.OutOfRoomsToPipes += taken.GetMoles(FluidTypes.Oxygen); }
         return taken;
     }
 

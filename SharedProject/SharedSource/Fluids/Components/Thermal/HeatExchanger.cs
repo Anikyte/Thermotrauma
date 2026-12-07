@@ -72,12 +72,8 @@ public class HeatExchanger : ItemComponent, IFluidDevice
             fluid.AddHeat(fraction * (FluidNetwork.AmbientTemperature - fluid.Temperature) * capacity);
             return;
         }
-        HullFluids room = HullFluids.Get(hull);
-        Phase phase = FluidEnvironment.InGas(hull, item.WorldPosition.Y) ? Phase.Gas : Phase.Liquid;
-        // An empty pool can't take heat; use the other.
-        if (room.HeatCapacityOf(phase) <= 0.0) { phase = phase == Phase.Gas ? Phase.Liquid : Phase.Gas; }
+        if (FluidEnvironment.SurroundingPool(hull, item.WorldPosition.Y) is not var (room, phase)) { return; }
         double surroundings = room.HeatCapacityOf(phase);
-        if (surroundings <= 0.0) { return; }
         double heat = fraction * (room.TemperatureOf(phase) - fluid.Temperature) * capacity * surroundings / (capacity + surroundings);
         if (heat == 0.0) { return; }
         fluid.AddHeat(heat);

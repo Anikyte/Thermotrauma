@@ -236,7 +236,7 @@ public abstract class FluidVessel
 
             // Phase changes happen at the liquid surface, at the liquid's temperature; with no liquid, in the gas.
             float surface = Liquids.IsEmpty ? GasTemperature : LiquidTemperature;
-            double target = EquilibriumGas(type, total, Liquids.TotalMoles - liquid, gasVolume, surface);
+            double target = EquilibriumGas(type, total, gasVolume, surface);
             double change = (target - gas) * rate;
 
             // At constant volume the vapor doesn't push anything aside, so the energy is the latent heat less the
@@ -283,20 +283,17 @@ public abstract class FluidVessel
     }
 
     /// <summary>
-    /// Moles of a fluid in the gas phase at equilibrium, with <paramref name="total"/> moles of it in the vessel and
-    /// <paramref name="otherLiquid"/> moles of other liquids it dissolves into, with the liquid surface at
-    /// <paramref name="surfaceTemperature"/>. Solves n_gas·RT_gas/V = (n_liquid / (otherLiquid + n_liquid))·p_vap.
+    /// Moles of a fluid in the gas phase at equilibrium, with <paramref name="total"/> moles of it in the vessel and the
+    /// liquid surface at <paramref name="surfaceTemperature"/>. Each fluid boils and condenses on its own, as if pure:
+    /// as gas until its partial pressure reaches its vapor pressure, the rest liquid.
     /// </summary>
-    private double EquilibriumGas(FluidType type, double total, double otherLiquid, double gasVolume, float surfaceTemperature)
+    private double EquilibriumGas(FluidType type, double total, double gasVolume, float surfaceTemperature)
     {
         double vaporPressure = type.VaporPressure(surfaceTemperature);
         if (double.IsPositiveInfinity(vaporPressure)) { return total; }
         if (vaporPressure <= 0.0) { return 0.0; }
-        double a = GasConstant * Math.Max(GasTemperature, 1.0f) / gasVolume;
-        double b = a * (otherLiquid + total) + vaporPressure;
-        double discriminant = Math.Max(0.0, b * b - 4.0 * a * vaporPressure * total);
-        // Smaller root of a·n² - b·n + p·total = 0, in a form that stays accurate when a is small.
-        return Math.Clamp(2.0 * vaporPressure * total / (b + Math.Sqrt(discriminant)), 0.0, total);
+        double saturated = vaporPressure * gasVolume / (GasConstant * Math.Max(GasTemperature, 1.0f));
+        return Math.Clamp(saturated, 0.0, total);
     }
 
     public void ReplaceWith(float liquidTemperature, float gasTemperature, IEnumerable<(Identifier, double)> liquids, IEnumerable<(Identifier, double)> gases)

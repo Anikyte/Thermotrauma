@@ -120,7 +120,8 @@ public sealed partial class HullFluids : FluidVessel
             if (pressure <= seaPressure || pressure <= 0.0) { continue; }
             // Pressure is proportional to moles, so removing this fraction lands exactly on the sea pressure.
             double excess = 1.0 - seaPressure / pressure;
-            TakeGas(excess * Math.Min(1.0, gap.Open * GapGasPatch.GasFlowRate * deltaTime));
+            FluidMixture vented = TakeGas(excess * Math.Min(1.0, gap.Open * GapGasPatch.GasFlowRate * deltaTime));
+            OxygenLedger.VentedToSea += vented.GetMoles(FluidTypes.Oxygen);
             WriteOxygen();
         }
     }
@@ -132,11 +133,12 @@ public sealed partial class HullFluids : FluidVessel
         if (oxygenDelta > 0.0f)
         {
             Gases.Add(FluidTypes.Oxygen, oxygenDelta * MolesO2PerOxygenUnit);
+            OxygenLedger.VanillaAdded += oxygenDelta * MolesO2PerOxygenUnit;
             MarkDirty();
         }
         else if (oxygenDelta < 0.0f)
         {
-            Gases.Remove(FluidTypes.Oxygen, -oxygenDelta * MolesO2PerOxygenUnit);
+            OxygenLedger.VanillaRemoved += Gases.Remove(FluidTypes.Oxygen, -oxygenDelta * MolesO2PerOxygenUnit);
             MarkDirty();
         }
         WriteOxygen();

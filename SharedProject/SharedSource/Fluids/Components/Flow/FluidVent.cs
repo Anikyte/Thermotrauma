@@ -8,8 +8,8 @@ namespace Thermotrauma.Fluids;
 /// <summary>
 /// Opens a pipe network to its surroundings: the hull it's in, or the sea if it's outside. Its port sits at the
 /// surroundings' pressure at the vent's height and is always open; put a valve in the line to control it.
-/// With a fluid_out port it's an intake: it draws the liquid above it, then the hull's gas if it's above the surface.
-/// With a fluid_in port it's an outlet: whatever arrives goes into the hull, or is lost to the sea.
+/// It works both ways. Its fluid_out port is an intake: it draws the liquid above it, then the hull's gas if it's
+/// above the surface. Its fluid_in port is an outlet: whatever arrives goes into the hull, or is lost to the sea.
 /// Each vent handles liquid, gas or both: an intake only draws those, and an outlet only lets those through, so the
 /// network only feeds it those.
 /// </summary>

@@ -58,6 +58,7 @@ public partial class TestBreather : ItemComponent, IServerSerializable, IClientS
             HullFluids room = HullFluids.Get(hull);
             room.ReconcileOxygen();
             taken = room.RemoveGas(FluidTypes.Oxygen, people * OxygenPerPerson * deltaTime);
+            OxygenLedger.TestBreathed += taken;
             BreathingPatch.Exhale(hull, taken, RespiratoryQuotient, ExhaleTemperature);
             room.WriteOxygen();
         }

@@ -39,6 +39,8 @@ public static class FluidNetwork
 
     private static readonly HashSet<IFluidDevice> devices = new();
 
+    public static IReadOnlyCollection<IFluidDevice> Devices => devices;
+
     public static void Register(IFluidDevice device) => devices.Add(device);
     public static void Unregister(IFluidDevice device) => devices.Remove(device);
 

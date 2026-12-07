@@ -88,13 +88,20 @@ public sealed class FluidPassage
         if (phasesFrame != FluidNetwork.Frame) { downstreamPhases = PhaseMask.Both; }
     }
 
+    /// <summary>Pressure the outlet pushes at, Pa: the inlet line's plus the head, capped at <see cref="MaxOutletPressure"/>.</summary>
+    private double OutletPortPressure => Math.Min(InLinePressure + Head, MaxOutletPressure);
+
+    /// <summary>
+    /// Liters the chamber takes: a couple of frames of what the outlet can deliver. Sized by the outlet, not the
+    /// inlet, so nothing comes in faster than it can leave; a capped outlet at its limit takes nothing more.
+    /// </summary>
     private double ChamberCapacity
-        => Conductance * Math.Abs(InLinePressure + Head - OutLinePressure) * lastDeltaTime * (ChamberFrames + (Holds ? 1.0 : 0.0));
+        => Conductance * Math.Max(0.0, OutletPortPressure - OutLinePressure) * lastDeltaTime * (ChamberFrames + (Holds ? 1.0 : 0.0));
 
     public bool TryGetPort(Connection port, out double pressure, out double conductance)
     {
         bool isIn = port.Name == InPort;
-        pressure = isIn ? Math.Max(0.0, OutLinePressure - Head) : Math.Min(InLinePressure + Head, MaxOutletPressure);
+        pressure = isIn ? Math.Max(0.0, OutLinePressure - Head) : OutletPortPressure;
         conductance = Conductance;
         // Nothing open on the far side means there's nowhere to go.
         double farConductance = isIn ? outLineConductance : inLineConductance;

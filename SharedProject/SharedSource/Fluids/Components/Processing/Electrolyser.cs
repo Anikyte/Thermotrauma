@@ -138,6 +138,7 @@ public partial class Electrolyser : Powered, IFluidDevice, IServerSerializable
         hydrogen.AddToPool(hydrogen.Gases, h2);
 
         splitThisFrame = water;
+        OxygenLedger.Produced += water / 2.0;
         sync.MarkDirty();
     }
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!-- Electric room heater, no pipes: heats the room's gas (or liquid if submerged) up to a target temperature. Glows while
+       heating. set_temperature (K), set_state (on/off), temperature_out (room, K). Plugin code (RoomHeater). -->
+  <Item name="Electric Heater" identifier="roomheater" category="Machine" scale="0.5" linkable="false" damagedbyexplosions="true" explosiondamagemultiplier="0.2"
+        description="Warms the room it's in to a set temperature.">
+    <Sprite texture="Content/Map/Outposts/Art/Storage.png" sourcerect="1291,1689,144,333" depth="0.8" premultiplyalpha="false" origin="0.5,0.5" />
+    <LightComponent range="120.0" lightcolor="246,92,59,160" powerconsumption="0" IsOn="false" castshadows="false" alphablend="false" allowingameediting="false" flicker="0.0" pulseamount="0.2" pulsefrequency="0.2">
+      <sprite texture="Content/Map/Outposts/Art/Storage.png" sourcerect="1441,1689,144,333" depth="0.1" origin="0.5,0.5" alpha="1.0" />
+    </LightComponent>
+    <RoomHeater powerconsumption="50" minvoltage="0.3" maxtemperature="400" targettemperature="293" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.22,0.24" minsize="380,260" anchor="Center" style="ItemUI" />
+    </RoomHeater>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <input name="set_temperature" displayname="connection.settemperature" />
+      <input name="set_state" displayname="connection.setstate" />
+      <output name="temperature_out" displayname="connection.temperatureout" />
+    </ConnectionPanel>
+  </Item>
+</Items>

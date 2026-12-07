@@ -35,6 +35,7 @@ public static class BreathingPatch
         float used = __state.Oxygen - hull.Oxygen;
         if (used <= 0.0f) { return; }
         hull.Oxygen += used * (1.0f - ConsumptionMultiplier);
+        OxygenLedger.Breathed += used * ConsumptionMultiplier * HullFluids.MolesO2PerOxygenUnit;
         if (HullSim.IsAuthority) { Exhale(hull, used * ConsumptionMultiplier * HullFluids.MolesO2PerOxygenUnit); }
     }
 

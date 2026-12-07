@@ -27,6 +27,18 @@
   <connection.fluidoxygenout>fluid_oxygen_out</connection.fluidoxygenout>
   <connection.fluidhydrogenout>fluid_hydrogen_out</connection.fluidhydrogenout>
   <connection.setpressure>set_pressure</connection.setpressure>
+  <connection.fluidco2in>fluid_co2_in</connection.fluidco2in>
+  <connection.fluidhydrogenin>fluid_hydrogen_in</connection.fluidhydrogenin>
+  <connection.fluidmethaneout>fluid_methane_out</connection.fluidmethaneout>
+  <connection.fluidwaterout>fluid_water_out</connection.fluidwaterout>
+  <connection.fluidlightout>fluid_light_out</connection.fluidlightout>
+  <connection.fluidmiddleout>fluid_middle_out</connection.fluidmiddleout>
+  <connection.fluidheavyout>fluid_heavy_out</connection.fluidheavyout>
+  <connection.setlowcut>set_low_cut</connection.setlowcut>
+  <connection.sethighcut>set_high_cut</connection.sethighcut>
+  <connection.fluidgasout>fluid_gas_out</connection.fluidgasout>
+  <connection.fluidliquidout>fluid_liquid_out</connection.fluidliquidout>
+  <connection.temperatureout>temperature_out</connection.temperatureout>
   <entityname.electrolyser>Electrolyser</entityname.electrolyser>
   <entitydescription.electrolyser>Splits water into oxygen and hydrogen, delivered under pressure through separate outlets.</entitydescription.electrolyser>
   <entityname.shuttleelectrolyser>Shuttle Electrolyser</entityname.shuttleelectrolyser>
