@@ -47,4 +47,10 @@ public interface IFluidDevice
 
     /// <summary>Other ports of this device that are part of the same network as <paramref name="port"/> (e.g. a pipe junction).</summary>
     IEnumerable<Connection> LinkedPorts(Connection port) => Enumerable.Empty<Connection>();
+
+    /// <summary>
+    /// Whether each pipe on the port acts as if it had the port to itself: the pipes don't meet there, so fluid never
+    /// passes from one to another through it, and each only sees this port's pressure and its own line's.
+    /// </summary>
+    bool SeparatesPipes(Connection port) => false;
 }

@@ -12,6 +12,8 @@ namespace Thermotrauma.Fluids;
 /// above the surface. Its fluid_in port is an outlet: whatever arrives goes into the hull, or is lost to the sea.
 /// Each vent handles liquid, gas or both: an intake only draws those, and an outlet only lets those through, so the
 /// network only feeds it those.
+/// Pipes on the same vent port don't meet: each works as if it had a vent of its own, seeing only its line's
+/// pressure and the surroundings'.
 /// </summary>
 public partial class FluidVent : ItemComponent, IFluidDevice, IServerSerializable
 {
@@ -73,6 +75,8 @@ public partial class FluidVent : ItemComponent, IFluidDevice, IServerSerializabl
     }
 
     public PhaseMask AcceptedPhases(Connection port) => phases;
+
+    public bool SeparatesPipes(Connection port) => true;
 
     public double MaxOutflow(Connection port, double targetPressure, PhaseMask accepted)
         => FluidEnvironment.AvailableVolume(item.CurrentHull, Height, targetPressure, accepted & phases);

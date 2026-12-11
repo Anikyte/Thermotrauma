@@ -7,7 +7,7 @@ namespace Thermotrauma.Fluids;
 /// <summary>
 /// Pipes are vanilla wires. Each frame, every network of connected fluid ports is found by sending probe signals
 /// through the pipes, then settled: pipes hold no fluid, so the network meets at one junction pressure and fluid
-/// flows from every port above it to every port below it.
+/// flows into every port below it. Every output above the inputs feeds in, so lines joining at one port mix.
 /// </summary>
 public static class FluidNetwork
 {
@@ -80,6 +80,8 @@ public static class FluidNetwork
     }
 
     private static readonly HashSet<Connection> visited = new();
+    private static readonly HashSet<Connection> inNetwork = new();
+    private static readonly HashSet<Wire> separateWiresDone = new();
     private static readonly Queue<(IFluidDevice, Connection)> queue = new();
     private static readonly List<Endpoint> network = new();
 
@@ -87,30 +89,53 @@ public static class FluidNetwork
     {
         Frame++;
         visited.Clear();
+        separateWiresDone.Clear();
         foreach (IFluidDevice device in devices.ToList())
         {
             if (device.Item.Removed || device.Item.Connections == null) { continue; }
             foreach (Connection port in device.Item.Connections)
             {
-                if (!IsFluidPort(port) || !IsConnected(port) || visited.Contains(port)) { continue; }
-                Discover(device, port);
+                if (!IsFluidPort(port) || !IsConnected(port)) { continue; }
+                if (device.SeparatesPipes(port))
+                {
+                    // Each pipe is a network of its own. Ones already settled from their other end are skipped.
+                    foreach (Wire wire in port.Wires.ToList())
+                    {
+                        Connection? other = wire.OtherConnection(port);
+                        if (other == null || visited.Contains(other) || !separateWiresDone.Add(wire)) { continue; }
+                        Discover(device, port, wire);
+                        Settle(deltaTime);
+                    }
+                    continue;
+                }
+                if (visited.Contains(port)) { continue; }
+                Discover(device, port, null);
                 Settle(deltaTime);
             }
         }
     }
 
-    /// <summary>Collects every port reachable from <paramref name="start"/> through pipes.</summary>
-    private static void Discover(IFluidDevice device, Connection start)
+    /// <summary>
+    /// Collects every port reachable from <paramref name="start"/> through pipes, or only through
+    /// <paramref name="onlyWire"/> at the start. Ports whose pipes are kept apart end the search: they join every
+    /// network they're on without linking them.
+    /// </summary>
+    private static void Discover(IFluidDevice device, Connection start, Wire? onlyWire)
     {
         network.Clear();
         queue.Clear();
-        visited.Add(start);
+        inNetwork.Clear();
+        inNetwork.Add(start);
+        if (!device.SeparatesPipes(start)) { visited.Add(start); }
         queue.Enqueue((device, start));
         var found = new List<(IFluidDevice, Connection)>();
         while (queue.Count > 0)
         {
             var (d, port) = queue.Dequeue();
             network.Add(new Endpoint { Device = d, Port = port });
+
+            bool separate = d.SeparatesPipes(port);
+            if (separate && (port != start || onlyWire == null)) { continue; }
 
             found.Clear();
             probeResults = found;
@@ -120,19 +145,31 @@ public static class FluidNetwork
                 signal.value = "fluid";
                 signal.source = port.Item;
                 signal.strength = 1.0f;
-                port.Item.SendSignal(signal, port);
+                if (separate)
+                {
+                    if (onlyWire!.OtherConnection(port) is Connection other) { Connection.SendSignalIntoConnection(signal, other); }
+                }
+                else
+                {
+                    port.Item.SendSignal(signal, port);
+                }
             }
             finally
             {
                 probeResults = null;
             }
-            foreach (Connection linked in d.LinkedPorts(port))
+            if (!separate)
             {
-                found.Add((d, linked));
+                foreach (Connection linked in d.LinkedPorts(port))
+                {
+                    found.Add((d, linked));
+                }
             }
-            foreach (var entry in found)
+            foreach (var (foundDevice, foundPort) in found)
             {
-                if (visited.Add(entry.Item2)) { queue.Enqueue(entry); }
+                if (!inNetwork.Add(foundPort)) { continue; }
+                if (!foundDevice.SeparatesPipes(foundPort) && !visited.Add(foundPort)) { continue; }
+                queue.Enqueue((foundDevice, foundPort));
             }
         }
     }
@@ -183,6 +220,7 @@ public static class FluidNetwork
         if (accepted == PhaseMask.None) { return; }
         // Find the junction pressure, dropping ports that can't flow the way it would push them: inputs above it,
         // outputs below it, and anything empty or full.
+        var outlets = open.Where(e => IsOutlet(e.Port)).ToList();
         double junction = 0.0;
         for (int iteration = 0; iteration <= network.Count; iteration++)
         {
@@ -200,21 +238,32 @@ public static class FluidNetwork
             if (removed == 0) { break; }
         }
 
-        var sources = open.Where(e => e.Pressure > junction).ToList();
         var sinks = open.Where(e => e.Pressure < junction).ToList();
-        if (sources.Count == 0 || sinks.Count == 0) { return; }
+        if (sinks.Count == 0 || !open.Any(e => e.Pressure > junction)) { return; }
 
-        // Nothing may overshoot the junction pressure in one step, which keeps stiff devices (full tanks) stable.
-        double totalOut = 0.0, totalIn = 0.0;
-        foreach (Endpoint e in sources)
-        {
-            e.Transfer = Math.Min(e.Conductance * (e.Pressure - junction) * deltaTime, e.Device.MaxOutflow(e.Port, junction, accepted));
-            totalOut += e.Transfer;
-        }
+        // Nothing may overshoot the junction pressure in one step, which keeps stiff devices (full tanks) stable. The
+        // inputs set how much flows in total.
+        double totalIn = 0.0, sinkG = 0.0, sinkGP = 0.0;
         foreach (Endpoint e in sinks)
         {
             e.Transfer = Math.Min(e.Conductance * (junction - e.Pressure) * deltaTime, e.Device.MaxInflow(e.Port, junction));
             totalIn += e.Transfer;
+            sinkG += e.Conductance;
+            sinkGP += e.Conductance * e.Pressure;
+        }
+
+        // Lines feeding the same network mix: every output above the inputs' pressure contributes, not only those
+        // above the junction, each by how hard it pushes against the inputs. The inputs still set the total, so a
+        // weaker line takes part of the flow rather than adding to it. Outputs above the junction never drop below
+        // it in one step, the weaker ones never below the inputs.
+        double sinkPressure = sinkGP / sinkG;
+        var sources = outlets.Where(e => e.Pressure > sinkPressure).ToList();
+        double totalOut = 0.0;
+        foreach (Endpoint e in sources)
+        {
+            double floor = e.Pressure > junction ? junction : sinkPressure;
+            e.Transfer = Math.Min(e.Conductance * (e.Pressure - sinkPressure) * deltaTime, e.Device.MaxOutflow(e.Port, floor, accepted));
+            totalOut += e.Transfer;
         }
         double total = Math.Min(totalOut, totalIn);
         if (total < MinTransfer) { return; }

@@ -59,6 +59,10 @@ public static class PortReadings
         public int Frame = -1;
         public float PortPressure = float.NaN, LinePressure, Flow, PipeFlow;
         public FluidSample Port = FluidSample.None, Pipe = FluidSample.None;
+
+        /// <summary>A port can be on several networks in one frame (each pipe on a vent): their flows add up.</summary>
+        public float FlowBefore, PipeFlowBefore;
+        public double FrameMoved, FramePipeMoved;
     }
 
     private static readonly ConditionalWeakTable<Connection, Reading> readings = new();
@@ -68,11 +72,19 @@ public static class PortReadings
     {
         Reading r = readings.GetValue(port, static _ => new Reading());
         float dt = Math.Max(deltaTime, 1e-4f), smoothing = Math.Min(1.0f, dt * 4.0f);
-        r.Frame = FluidNetwork.Frame;
+        if (r.Frame != FluidNetwork.Frame)
+        {
+            r.Frame = FluidNetwork.Frame;
+            r.FlowBefore = r.Flow;
+            r.PipeFlowBefore = r.PipeFlow;
+            r.FrameMoved = r.FramePipeMoved = 0.0;
+        }
+        r.FrameMoved += moved;
+        r.FramePipeMoved += pipeMoved;
         r.PortPressure = (float)portPressure;
         r.LinePressure = (float)linePressure;
-        r.Flow = MathHelper.Lerp(r.Flow, (float)(moved / dt), smoothing);
-        r.PipeFlow = MathHelper.Lerp(r.PipeFlow, (float)(pipeMoved / dt), smoothing);
+        r.Flow = MathHelper.Lerp(r.FlowBefore, (float)(r.FrameMoved / dt), smoothing);
+        r.PipeFlow = MathHelper.Lerp(r.PipeFlowBefore, (float)(r.FramePipeMoved / dt), smoothing);
         if (fluid is { IsEmpty: false }) { r.Port = FluidSample.Of(fluid); }
         if (pipeFluid is { IsEmpty: false }) { r.Pipe = FluidSample.Of(pipeFluid); }
     }
