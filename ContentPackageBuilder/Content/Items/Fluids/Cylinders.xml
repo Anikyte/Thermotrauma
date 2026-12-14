@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!-- The gas cylinder: vanilla's oxygen tank, rebuilt as the one canonical portable tank. Holds any mix of fluids, and its
+       valve can be opened to the surroundings from its interface while held (Cylinder, plugin code). Condition is only
+       health now. A new cylinder's starting contents are scaled by the condition it spawns with, so a fabricated one (0%)
+       starts empty. Not stackable or combinable, since each holds its own contents. Items that use it don't draw from the
+       contents yet. The welding fuel, oxygenite and incendium tanks are deprecated and left as vanilla for now. -->
+  <Override>
+    <Item name="Gas Cylinder" identifier="oxygentank"
+          description="A portable pressure cylinder. Holds any gas or liquid; fill and empty it at a cylinder station." category="Diving,Equipment" health="200" maxstacksize="1" maxstacksizecharacterinventory="1" MaxStackSizeHoldableOrWearableInventory="1" Tags="smallitem,oxygensource,cylinder" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light" allowdroppingonswap="true">
+      <Upgrade gameversion="0.10.0.0" scale="0.5" />
+      <Price baseprice="75">
+        <Price storeidentifier="merchantoutpost" minavailable="10"/>
+        <Price storeidentifier="merchantcity" multiplier="0.9" minavailable="15" />
+        <Price storeidentifier="merchantresearch" minavailable="10"/>
+        <Price storeidentifier="merchantmilitary" minavailable="10"/>
+        <Price storeidentifier="merchantmine" multiplier="1.25" minavailable="20" />
+      </Price>
+      <PreferredContainer secondary="respawncontainer" amount="8" spawnprobability="1" notcampaign="true"/>
+      <PreferredContainer primary="oxygentankcontainer" amount="3" spawnprobability="1"/>
+      <PreferredContainer primary="divingmask,plasmacutter,deepdiving" spawnprobability="1.0" mincondition="25"/>
+      <PreferredContainer secondary="divingcab" minamount="3" maxamount="5" spawnprobability="1" mincondition="25" notcampaign="true"/>
+      <PreferredContainer secondary="outpostdivingcab" />
+      <PreferredContainer secondary="supplycab" amount="1" spawnprobability="0.5" mincondition="25" notcampaign="true" notpvp="true"/>
+      <PreferredContainer secondary="outpostsupplycab" minamount="1" maxamount="3" spawnprobability="0.5"/>
+      <PreferredContainer secondary="wrecksupplycab,beaconsupplycab" amount="1" spawnprobability="0.2"/>
+      <PreferredContainer secondary="wreckoxygentankcontainer" minamount="1" maxamount="3" spawnprobability="0.3"/>
+      <PreferredContainer secondary="outpostcrewcabinet" minamount="1" maxamount="3" spawnprobability="0.2"/>
+      <PreferredContainer secondary="wreckstoragecab,abandonedstoragecab,piratestoragecab" minamount="1" maxamount="3" spawnprobability="0.1"/>
+      <PreferredContainer secondary="outpoststoragecab"/>
+      <Deconstruct time="10">
+        <Item identifier="aluminium" />
+      </Deconstruct>
+      <Fabricate suitablefabricators="fabricator" outcondition="0.0">
+        <RequiredSkill identifier="mechanical" level="20" />
+        <RequiredItem identifier="aluminium" amount="2" />
+      </Fabricate>
+      <Fabricate suitablefabricators="vendingmachine" requiredtime="1" requiredmoney="120" fabricationlimitmin="0" fabricationlimitmax="4" quality="0"/>
+      <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="896,0,64,64" origin="0.5,0.5" />
+      <Sprite texture="Content/Items/Tools/tools.png" sourcerect="410,71,24,66" depth="0.55" origin="0.5,0.5" />
+      <Body width="22" height="64" density="9.7" />
+      <Holdable canbecombined="false" slots="Any,RightHand,LeftHand" holdpos="30,-15" handle1="0,5" handle2="0,-5" msg="ItemMsgPickUpSelect">
+        <StatusEffect type="OnFire" target="This" Condition="-10.0" statuseffecttags="onfire" duration="1" stackable="false" />
+        <StatusEffect type="OnBroken" target="This" delay="1" stackable="false">
+          <Conditional HasStatusTag="onfire" />
+          <sound file="Content/Items/Weapons/ExplosionSmall1.ogg" range="2000" />
+          <sound file="Content/Items/Weapons/ExplosionDebris1.ogg" range="2000" />
+          <Explosion range="150.0" force="3" debris="true" >
+            <Affliction identifier="burn" strength="25" />
+            <Affliction identifier="stun" strength="5" />
+          </Explosion>
+        </StatusEffect>
+      </Holdable>
+      <!-- 5 L at 15 MPa of O2. -->
+      <Cylinder capacity="5" maxpressure="20000" starttemperature="293.15" canbeselected="true" drawhudwhenequipped="true" allowuioverlap="false">
+        <GuiFrame relativesize="0.18,0.2" minsize="300,220" anchor="CenterLeft" pivot="TopLeft" relativeoffset="0.006,0.006" style="ItemUI" />
+        <Gas identifier="oxygen" moles="30.77" />
+      </Cylinder>
+      <Quality>
+        <QualityStat stattype="Condition" value="0.1"/>
+      </Quality>
+    </Item>
+  </Override>
+
+  <!-- Fills the cylinder in it from fluid_in up to the fill pressure (set_pressure, kPa) or the cylinder's rating. A valve:
+       no power, can't fill past the line's pressure. pressure_out is the cylinder's pressure. Plugin code (CylinderFiller). -->
+  <Item name="Cylinder Filling Station" identifier="cylinderfiller" category="Machine" scale="0.25" linkable="false" spritecolor="190,255,205,255"
+        description="Fills a cylinder from a pipe, up to a set pressure. It can't fill past the pressure in the line.">
+    <Sprite texture="Content/Items/Weapons/TurretsAndDepthCharges.png" depth="0.8" sourcerect="354,2,125,188" origin="0.5,0.5" />
+    <CylinderFiller inletconductance="5" maxfillpressure="20000" fillpressure="5000" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.22,0.34" minsize="380,360" anchor="Center" relativeoffset="0.1,0" style="ItemUI" />
+    </CylinderFiller>
+    <ItemContainer capacity="1" maxstacksize="1" hideitems="false" itempos="62,-117" itemrotation="0" drawinventory="true" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.1,0.15" minsize="140,170" maxsize="280,280" anchor="Center" relativeoffset="-0.12,0" style="ItemUI" />
+      <Containable items="cylinder" />
+    </ItemContainer>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="fluid_in" displayname="connection.fluidin" />
+      <input name="set_pressure" displayname="connection.setpressure" />
+      <output name="pressure_out" displayname="connection.pressureout" />
+    </ConnectionPanel>
+  </Item>
+
+  <!-- Vacuum-pumps the cylinder in it empty, liquid and gas, into fluid_out at up to the discharge pressure. Powered.
+       pressure_out is the cylinder's pressure. Plugin code (CylinderEvacuator). -->
+  <Item name="Cylinder Evacuation Station" identifier="cylinderevacuator" category="Machine" scale="0.25" linkable="false" spritecolor="255,205,170,255" damagedbyexplosions="true" explosiondamagemultiplier="0.2"
+        description="Pumps a cylinder down to a vacuum and sends what it held down a pipe.">
+    <Sprite texture="Content/Items/Weapons/TurretsAndDepthCharges.png" depth="0.8" sourcerect="354,2,125,188" origin="0.5,0.5" />
+    <CylinderEvacuator powerconsumption="100" minvoltage="0.3" receivervolume="10" dischargepressure="3000" evacuationrate="0.5" liquidrate="2" outletconductance="10" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.22,0.34" minsize="380,360" anchor="Center" relativeoffset="0.1,0" style="ItemUI" />
+      <sound file="Content/Items/Pump/Pump.ogg" type="OnActive" range="500" volumeproperty="CurrFlow" volume="0.02" loop="true" />
+    </CylinderEvacuator>
+    <ItemContainer capacity="1" maxstacksize="1" hideitems="false" itempos="62,-117" itemrotation="0" drawinventory="true" canbeselected="true" msg="ItemMsgInteractSelect">
+      <GuiFrame relativesize="0.1,0.15" minsize="140,170" maxsize="280,280" anchor="Center" relativeoffset="-0.12,0" style="ItemUI" />
+      <Containable items="cylinder" />
+    </ItemContainer>
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <input name="power_in" displayname="connection.powerin" />
+      <output name="fluid_out" displayname="connection.fluidout" />
+      <output name="pressure_out" displayname="connection.pressureout" />
+    </ConnectionPanel>
+  </Item>
+</Items>

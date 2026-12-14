@@ -3,6 +3,7 @@
   <PluginInfo file="%ModDir%/PluginInfo.xml" />
   <Text file="%ModDir%/Content/Texts/English.xml" />
   <Item file="%ModDir%/Content/Items/Fluids/FluidTank.xml" />
+  <Item file="%ModDir%/Content/Items/Fluids/Cylinders.xml" />
   <Item file="%ModDir%/Content/Items/Fluids/Pipe.xml" />
   <Item file="%ModDir%/Content/Items/Fluids/FluidAnalyzer.xml" />
   <Item file="%ModDir%/Content/Items/Fluids/Vents.xml" />
